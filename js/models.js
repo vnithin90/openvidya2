@@ -10,8 +10,8 @@
       title: 'Charge',
       from: 'E1',
       href: 'learn/e1.html',
-      line: 'There are two kinds of charge. Rubbing moves charge; it does not make it. Same kinds push apart. Different kinds pull together. Neutral means balanced, not empty.',
-      yes: ['There are two kinds', 'Charge is moved, not made', 'Same kinds push apart; different kinds pull together', 'Neutral is balanced, not empty'],
+      line: 'There are two kinds of charge. A simple model is that rubbing moves charge rather than making it. Same kinds push apart. Different kinds pull together. Neutral means balanced, not empty.',
+      yes: ['There are two kinds', 'A model: charge is moved, not made', 'Same kinds push apart; different kinds pull together', 'Neutral is balanced, not empty'],
       no: ['What carries the charge', 'Whether it comes in tiniest possible bits', 'How hard two charges push']
     },
     {
@@ -37,9 +37,9 @@
       title: 'Charge inside a neutral object',
       from: 'E4',
       href: 'learn/e4.html',
-      line: 'A rubbed comb can pull paper that nobody rubbed. Both kinds stay in the paper and slide a little. A second comb that pulls toward the first still pulls the paper.',
-      yes: ['Neutral paper can be pulled', 'A second comb that pulls toward the first still pulls the paper', 'The leftover is not the whole story', 'Both kinds stay inside the paper'],
-      no: ['What carries the charge', 'Why paper allows a shift and an E1 balloon does not', 'How much it shifts', 'A measured field gradient']
+      line: 'A rubbed comb can pull paper that nobody rubbed. Both kinds stay in the paper and shift a little. The same bits still come closer to a second comb that pulls toward the first.',
+      yes: ['Neutral paper can be pulled', 'The same bits still come closer to the second comb', 'The leftover is not the whole story', 'Both kinds stay inside the paper'],
+      no: ['What carries the charge', 'Why charge can shift inside paper', 'How far it shifts', 'A measured field gradient']
     }
   ];
 

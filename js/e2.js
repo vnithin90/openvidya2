@@ -20,7 +20,42 @@
   };
   var PHASE_NAMES = ['Question', 'Predict', 'Observe', 'Judge', 'Model'];
 
-  function predRatio(n, k) { return Math.pow(0.5, 2 * k / (n + 1)); }
+  var THREAD_MM = 300;
+
+  function predRatioSmall(n, k) { return Math.pow(0.5, 2 * k / (n + 1)); }
+
+  function tanOfGap(r, L) {
+    var s = r / (2 * L);
+    if (s >= 0.999) s = 0.999;
+    if (s <= 0) return 0;
+    return s / Math.sqrt(1 - s * s);
+  }
+
+  function lhsGap(r, n, L) {
+    return Math.pow(r, n) * tanOfGap(r, L);
+  }
+
+  /* Exact hanging-pair map: A/r^n = mg tanθ, r = 2 L sinθ.
+     Default L = 300 mm (the 30 cm threads on the kit card). */
+  function predRatio(n, k, r0, L) {
+    r0 = r0 == null ? 200 : r0;
+    L = L == null ? THREAD_MM : L;
+    if (!(r0 > 0) || !(L > 0)) return predRatioSmall(n, k);
+    var target = lhsGap(r0, n, L) / Math.pow(4, k);
+    var lo = 1;
+    var hi = r0;
+    var i;
+    for (i = 0; i < 60; i++) {
+      var mid = (lo + hi) / 2;
+      if (lhsGap(mid, n, L) > target) hi = mid;
+      else lo = mid;
+    }
+    return ((lo + hi) / 2) / r0;
+  }
+
+  function pred(n, k) {
+    return predRatio(n, k, num(S.r0) || 200, THREAD_MM);
+  }
 
   var P1L = { half: 'Half as strong', quarter: 'A quarter as strong', eighth: 'An eighth as strong', same: 'No change' };
   var P2L = { big: 'The larger charge pushes harder', small: 'The smaller charge pushes harder', equal: 'They push equally' };
@@ -59,6 +94,9 @@
   }
   function lock(field) {
     var map = { p1: 'p1locked', p2: 'p2locked', p3: 'p3locked', share: 'sharelocked', j1: 'j1locked', j2: 'j2locked', recall1: 'r1locked', recall3: 'r3locked' };
+    if (field === 'p1' && !(S.p1 && O.whyOk(S.p1why))) return;
+    if (field === 'p2' && !(S.p2 && O.whyOk(S.p2why))) return;
+    if (field === 'p3' && !(S.p3 && O.whyOk(S.p3why))) return;
     if (S[field] && map[field]) S[map[field]] = true;
     persist(); render();
   }
@@ -67,6 +105,10 @@
     persist();
     var go = document.querySelector('[data-go="compare"]');
     if (go) go.disabled = !(num(S.r0) && kUsed() >= 1);
+    ['p1', 'p2', 'p3'].forEach(function (id) {
+      var el = document.querySelector('[data-lock="' + id + '"]');
+      if (el) el.disabled = !(S[id] && O.whyOk(S[id + 'why']));
+    });
   }
   function mode(m) { S.mode = m; persist(); render(); }
   function restart() {
@@ -103,17 +145,18 @@
       (O.models().indexOf('charge') < 0
         ? '<div class="card quiet"><p style="margin:0">Best after E1. This uses two kinds of charge, moved not made. <a href="e1.html">Start with E1</a> if those words have not come from the balloons yet. You can continue anyway.</p></div>'
         : '') +
-      '<div class="card warn"><p style="margin-top:0"><strong>This one needs a bench.</strong> E1 needed balloons. This needs metal-coated balls, thread, and a millimetre ruler. The page cannot move the balls for you.</p>' +
-        '<p style="margin-bottom:0">This page locks your predictions and does the sums on numbers you type. If you invent the millimetres, the last judgment is pretend.</p></div>' +
-      '<div class="card quiet"><h3 style="margin-top:0">If you have the kit</h3>' +
-        '<p style="margin-bottom:0">Eight matched metal-coated balls about 20 mm across (two to hang, six spare), two 30 cm threads from one point, a millimetre ruler, a plastic rod and wool. Use a dry day. Keep the starting gap no more than about two-thirds of the thread — about 20 cm on 30 cm threads. Wider than that, the sums on this page are no longer accurate enough.</p>' +
-      '</div>' +
-      '<div class="card warn"><p style="margin:0"><strong>Nobody here has built this apparatus yet.</strong> The comparison numbers on later screens were worked out from a formula. They are not from a class that already ran this. If you build it, the useful notes are how long the balls take to stop swinging, and how fast the charge leaks while you wait. If those two times overlap, the experiment cannot be done as written.</p></div>' +
       '<p>How will you work today?</p>' +
       '<div class="mode-pick">' +
         '<button class="choice' + (S.mode === 'bench' ? '" aria-pressed="true"' : '" aria-pressed="false"') + ' type="button" data-mode="bench"><span class="mark"></span><span><strong>I have the bench.</strong> I will measure real gaps.</span></button>' +
         '<button class="choice' + (S.mode === 'follow' ? '" aria-pressed="true"' : '" aria-pressed="false"') + ' type="button" data-mode="follow"><span class="mark"></span><span><strong>I do not have the bench.</strong> I will use example numbers that are clearly marked as not mine.</span></button>' +
       '</div>' +
+      (S.mode === 'bench'
+        ? '<div class="card quiet"><h3 style="margin-top:0">If you have the kit</h3>' +
+          '<p>Eight matched metal-coated balls about 20 mm across (two to hang, six spare), two 30 cm threads from one point, a millimetre ruler, a plastic rod and wool. Use a dry day. Keep the starting gap no more than about two-thirds of the thread — about 20 cm on 30 cm threads.</p>' +
+          '<p style="margin-bottom:0"><strong>Nobody here has built this apparatus yet.</strong> If you build it, the useful notes are how long the balls take to stop swinging, and how fast the charge leaks while you wait. If those two times overlap, the experiment cannot be done as written.</p></div>'
+        : S.mode === 'follow'
+          ? '<div class="card warn"><p style="margin:0"><strong>Nobody here has built this apparatus yet.</strong> The later numbers were worked out from a formula. They are not from a class that already ran this. They are marked as not your measurement.</p></div>'
+          : '<p class="small muted">This page cannot move the balls for you. If you invent the millimetres, the last judgment is pretend.</p>') +
       O.actions(O.btnGo('encounter', 'Begin', !!S.mode));
   };
 
@@ -145,15 +188,15 @@
       '<textarea data-field="p1why"' + (S.p1locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p1why) + '</textarea>';
     if (S.p1locked) {
       body += O.lockedBox('Locked prediction', P1L[S.p1]);
-      body += O.actions(O.btnGo('predict2', 'Next prediction'));
-    } else body += O.actions(O.btnLock('p1', 'Commit this prediction', !!S.p1));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('predict2', 'Next prediction'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p1', 'Commit this prediction', !!(S.p1 && O.whyOk(S.p1why))));
     return body;
   };
 
   SCREEN.predict2 = function () {
     var body = '<p class="kicker">Prediction 2 of 3 · <span class="ptag">you will test this, later</span></p>' +
       '<h2>One ball carries far more charge than the other.</h2>' +
-      F.e2Unequal() +
+      F.e2Unequal({ arrows: false }) +
       '<p>Same size. Same weight. <strong>Which one pushes harder on the other?</strong></p>' +
       O.choices('p2', [
         { id: 'big', label: P2L.big },
@@ -164,8 +207,8 @@
       '<textarea data-field="p2why"' + (S.p2locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p2why) + '</textarea>';
     if (S.p2locked) {
       body += O.lockedBox('Locked prediction', P2L[S.p2]);
-      body += O.actions(O.btnGo('predict3', 'Next prediction'));
-    } else body += O.actions(O.btnLock('p2', 'Commit this prediction', !!S.p2));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('predict3', 'Next prediction'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p2', 'Commit this prediction', !!(S.p2 && O.whyOk(S.p2why))));
     return body;
   };
 
@@ -185,8 +228,8 @@
       '<div class="card quiet"><p style="margin:0">If you change the charge, the balls move. You cannot keep the gap the same. The only tool you will have is touching identical balls. That shares charge. It never doubles it. We will come back to this by thinking, not by pretending you measured it.</p></div>';
     if (S.p3locked) {
       body += O.lockedBox('Locked prediction', P3L[S.p3]);
-      body += O.actions(O.btnGo('conduction', 'To the method'));
-    } else body += O.actions(O.btnLock('p3', 'Commit this prediction', !!S.p3));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('conduction', 'To the method'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p3', 'Commit this prediction', !!(S.p3 && O.whyOk(S.p3why))));
     return body;
   };
 
@@ -277,7 +320,7 @@
     if (k < 1) return '<h2>No measurements yet.</h2>' + O.actions(O.btnGo('observe', 'Go back'));
     var m = measuredRatio();
     var ticks = [1, 2, 3].map(function (n) {
-      return '<tr><td>If the push got weaker as 1/r' + (n === 1 ? '' : '<sup>' + n + '</sup>') + '</td><td>' + predRatio(n, k).toFixed(3) + '</td></tr>';
+      return '<tr><td>If the push got weaker as 1/r' + (n === 1 ? '' : '<sup>' + n + '</sup>') + '</td><td>' + pred(n, k).toFixed(3) + '</td></tr>';
     }).join('');
     return '<p class="kicker">Comparison</p>' +
       '<h2>Your ' + k + ' halving' + (k > 1 ? 's' : '') + ', against three possible rules.</h2>' +
@@ -289,13 +332,13 @@
       '</tbody></table>' +
       '<table class="results"><thead><tr><th>If this rule</th><th>Predicted ratio</th></tr></thead><tbody>' + ticks + '</tbody></table>' +
       F.lawChart([
-        { name: '1/r', v: predRatio(1, k) },
-        { name: '1/r²', v: predRatio(2, k) },
-        { name: '1/r³', v: predRatio(3, k) }
+        { name: '1/r', v: pred(1, k) },
+        { name: '1/r²', v: pred(2, k) },
+        { name: '1/r³', v: pred(3, k) }
       ], m) +
-      '<p>Those three predicted numbers come from how hanging threads sit when they stop. Your number came from the ruler' + (S.mode === 'follow' ? ' (in the example)' : '') + '.</p>' +
+      '<p>Those three predicted numbers use the hanging-pair geometry: the push balances the weight at an angle, with 30 cm threads. Not the small-angle shortcut. Your number came from the ruler' + (S.mode === 'follow' ? ' (in the example)' : '') + '.</p>' +
       '<div class="then-now" style="grid-template-columns:1fr">' +
-        [['Your ratio', m], ['If 1/r', predRatio(1, k)], ['If 1/r²', predRatio(2, k)], ['If 1/r³', predRatio(3, k)]].map(function (row) {
+        [['Your ratio', m], ['If 1/r', pred(1, k)], ['If 1/r²', pred(2, k)], ['If 1/r³', pred(3, k)]].map(function (row) {
           return '<div><span class="lab">' + row[0] + '</span><strong>' + row[1].toFixed(3) + '</strong>' +
             '<div class="bar" aria-hidden="true"><i style="width:' + Math.min(100, row[1] * 100).toFixed(1) + '%"></i></div></div>';
         }).join('') +
@@ -305,33 +348,34 @@
 
   SCREEN.judge1 = function () {
     var k = Math.max(1, kUsed());
-    var gapFrac = predRatio(3, k) - predRatio(2, k);
     var r0 = num(S.r0);
-    var gapWords = r0
-      ? ('about ' + (gapFrac * r0).toFixed(0) + ' mm on your ' + r0.toFixed(0) + ' mm start')
-      : ('about ' + (gapFrac * 100).toFixed(0) + ' hundredths of the starting gap');
+    var pred2mm = r0 ? pred(2, k) * r0 : null;
+    var pred3mm = r0 ? pred(3, k) * r0 : null;
+    var gapWords = (pred2mm && pred3mm)
+      ? ('about ' + Math.abs(pred3mm - pred2mm).toFixed(0) + ' mm between the 1/r² and 1/r³ readings (' + pred2mm.toFixed(0) + ' mm against ' + pred3mm.toFixed(0) + ' mm)')
+      : 'the gap between those two rules';
     var body = '<p class="kicker">Judgment</p>' +
       '<h2>Two students look at that table.</h2>' +
       '<div class="models">' +
         '<button class="model-card' + (S.j1 === 'A' ? ' on' : '') + '" type="button" data-pick="j1" data-val="A"' + (S.j1locked ? ' disabled' : '') + '>' +
           '<span class="tag">Student A</span><p>“It came nearest the 1/r² number. So the push goes as one over distance squared. Done.”</p></button>' +
         '<button class="model-card' + (S.j1 === 'B' ? ' on' : '') + '" type="button" data-pick="j1" data-val="B"' + (S.j1locked ? ' disabled' : '') + '>' +
-          '<span class="tag">Student B</span><p>“Nearest is not enough. Those two answers are only ' + gapWords + '. A ruler error, a leak, or a spare that was not quite clean could be that big.”</p></button>' +
+          '<span class="tag">Student B</span><p>“Nearest is not enough. Those two answers are only ' + gapWords + '. A leak, or a spare that was not quite clean, could be that big.”</p></button>' +
       '</div>';
     if (S.j1locked) {
       body += '<div class="card ' + (S.j1 === 'B' ? 'accent' : 'warn') + '">' +
         (S.j1 === 'B'
           ? '<p style="margin:0"><strong>B is being careful, and that is the point.</strong> “I cannot tell from these numbers” is a real answer. It is not a failed experiment. Getting the usual school formula by luck is not better.</p>'
-          : '<p style="margin:0"><strong>Look at how close those two answers are.</strong> ' + gapWords + '. If your own errors could add up to more than that, being nearer one number than the other has not told you which rule is right.</p>') +
-        '</div>' + O.actions(O.btnGo('judge2', 'The second prediction'));
-    } else body += O.actions(O.btnLock('j1', 'Commit my judgment', !!S.j1));
+          : '<p style="margin:0"><strong>Look at how close those two answers are.</strong> ' + gapWords.charAt(0).toUpperCase() + gapWords.slice(1) + '. If leak or a dirty spare could add up to more than that, being nearer one number than the other has not told you which rule is right.</p>') +
+        '</div>' + O.actions(O.btnBack(STEPS, S.step) + O.btnGo('judge2', 'The second prediction'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('j1', 'Commit my judgment', !!S.j1));
     return body;
   };
 
   SCREEN.judge2 = function () {
     var body = '<p class="kicker">Judgment · prediction 2</p>' +
       '<h2>One ball with much more charge than the other.</h2>' +
-      F.e2Unequal() +
+      F.e2Unequal({ arrows: false }) +
       '<p>You can make unequal charges with the same tool: halve one hanging ball two extra times. Hang them. The balls have the same weight, so the one that is pushed harder swings further out.</p>' +
       '<p>Your locked prediction was: <strong>' + (S.p2 ? P2L[S.p2] : 'not recorded') + '</strong></p>' +
       (S.p2why ? '<p class="small muted">You said: <em>“' + O.esc(S.p2why) + '”</em></p>' : '') +
@@ -346,8 +390,8 @@
         '<p style="margin-bottom:0">A second check, if you have the kit: two balls with half and half, and two balls with all and a quarter, should stop at the same gap. Both pairs have the same product of the two charges.</p>' +
         F.productScene() +
       '</div>' +
-        O.actions(O.btnGo('model', 'Write what we have'));
-    } else body += O.actions(O.btnLock('j2', 'Commit', !!S.j2));
+        O.actions(O.btnBack(STEPS, S.step) + O.btnGo('model', 'Write what we have'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('j2', 'Commit', !!S.j2));
     return body;
   };
 
@@ -373,9 +417,9 @@
 
       '<h3>5. One line</h3>' +
       '<div class="eq">F  ∝  q<sub>1</sub> q<sub>2</sub> / r²' +
-        '<span class="hint">The symbol means “goes like”, not “equals”. The missing number in front cannot be found from ratios. The square is the form the rest of the course will use. Your ratios did not separate it from a cube.</span></div>' +
+        '<span class="hint">The symbol means “goes like”, not “equals”. Your ratios did not separate square from cube. The rest of the course uses the square because other experiments established it — not because this hanging pair did.</span></div>' +
       '<p class="small muted">This is the <strong>force</strong> idea you built. It is on My models in this tab.</p>' +
-      O.actions(O.btnGo('recall', 'Use it on the predictions you locked'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('recall', 'Use it on the predictions you locked'));
   };
 
   SCREEN.recall = function () {
@@ -389,7 +433,7 @@
         { id: 'same', label: P1L.same }
       ], S.recall1, S.r1locked);
     if (S.r1locked) {
-      body += '<div class="card accent"><p style="margin:0"><strong>A quarter</strong> — if the push goes as 1 over distance squared. Twice the distance then means a quarter of the push. You never held the balls twice as far. The one-line rule is how you answer that. Your own halvings still do not clearly separate squared from cubed. So “half” is more firmly ruled out than “exactly a quarter” is proved.</p></div>' +
+      body += '<div class="card accent"><p style="margin:0"><strong>A quarter</strong> — if the push goes as 1 over distance squared. Twice the distance then means a quarter of the push. You never held the balls twice as far. The one-line rule is how you answer that. Your own halvings still do not clearly separate squared from cubed. So “half” is more firmly ruled out than “exactly a quarter” is proved. The square itself is taken from other experiments.</p></div>' +
         '<div class="then-now"><div><span class="lab">At the start you said</span><strong>' + (S.p1 ? P1L[S.p1] : '—') + '</strong></div>' +
         '<div><span class="lab">Now you say</span><strong>' + (S.recall1 ? P1L[S.recall1] : '—') + '</strong></div></div>' +
         '<p><strong>Double both charges, gap imagined fixed. What happens to the push?</strong></p>' +
@@ -443,9 +487,10 @@
     if (meta) meta.textContent = 'Screen ' + (STEPS.indexOf(S.step) + 1) + ' of ' + STEPS.length;
     var ex = document.getElementById('load-ex');
     if (ex && ex.addEventListener) ex.addEventListener('click', loadExample);
+    if (O.afterRender) O.afterRender();
   }
 
   O.bind(document, { go: go, pick: pick, lock: lock, field: field, restart: restart, mode: mode });
-  window.OV_E2 = { STEPS: STEPS, SCREEN: SCREEN, predRatio: predRatio };
+  window.OV_E2 = { STEPS: STEPS, SCREEN: SCREEN, predRatio: predRatio, predRatioSmall: predRatioSmall };
   render();
 })();

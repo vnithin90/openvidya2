@@ -34,18 +34,23 @@
     if (kick && label[st]) {
       var tag = document.createElement('span');
       tag.className = 'st';
-      tag.textContent = label[st];
+      tag.textContent = ' ' + label[st];
+      kick.appendChild(document.createTextNode(' '));
       kick.appendChild(tag);
     }
   });
 
+  var TITLES = { charge: 'Charge', force: 'Force between charges', field: 'Electric field', polarisation: 'Charge inside a neutral object' };
+  var ORDER = ['charge', 'force', 'field', 'polarisation'];
   var earned = O.models();
   if (earned.length) {
     var trail = document.getElementById('trail');
     if (trail) {
+      var names = ORDER.filter(function (id) { return earned.indexOf(id) >= 0; })
+        .map(function (id) { return TITLES[id] || id; });
       var p = document.createElement('p');
       p.className = 'small muted';
-      p.innerHTML = 'Models in this tab: <a href="models.html">' + earned.join(', ') + '</a>.';
+      p.innerHTML = 'Models in this tab: <a href="models.html">' + names.join(', ') + '</a>.';
       trail.parentNode.insertBefore(p, trail.nextSibling);
     }
   }

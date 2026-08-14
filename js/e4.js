@@ -23,8 +23,8 @@
   var P1L = { attract: 'The paper will move toward the comb', repel: 'The paper will move away', nothing: 'Nothing — it is not charged' };
   var P2L = { same: 'It will still move toward the comb', flip: 'It will move away this time', nothing: 'Nothing this time', unsure: 'I cannot tell' };
 
-  var STORY_A = 'The paper picked up some charge from the first comb. That is why the first comb pulls it. Then the second comb should push the paper away.';
-  var STORY_B = 'The paper did not pick up extra charge. Charge already in it slides a little. The near side is pulled toward the comb. That side is closer, so it wins. The second comb works the same way. So the paper still comes closer.';
+  var STORY_A = 'These bits of paper already carry a little leftover of one kind. The first comb happens to be the other kind, so it pulls them. Bring the other kind of comb and the same bits should be pushed away.';
+  var STORY_B = 'The paper did not pick up extra charge. Charge already in it shifts a tiny way and stays inside. The near side is pulled toward the comb. That side is closer, so it wins. The second comb works the same way on the same bits. So the paper still comes closer.';
 
   function blank() {
     return {
@@ -50,13 +50,20 @@
     persist(); render();
   }
   function lock(field) {
-    if (field === 'p1' && S.p1) S.p1locked = true;
-    if (field === 'p2' && S.p2) S.p2locked = true;
+    if (field === 'p1' && S.p1 && O.whyOk(S.p1why)) S.p1locked = true;
+    if (field === 'p2' && S.p2 && O.whyOk(S.p2why)) S.p2locked = true;
     if (field === 'judge' && S.judge) S.judgelocked = true;
     if (field === 'assume' && S.assume) S.assumelocked = true;
     persist(); render();
   }
-  function field(name, value) { S[name] = value; persist(); }
+  function field(name, value) {
+    S[name] = value;
+    persist();
+    var p1 = document.querySelector('[data-lock="p1"]');
+    if (p1) p1.disabled = !(S.p1 && O.whyOk(S.p1why));
+    var p2 = document.querySelector('[data-lock="p2"]');
+    if (p2) p2.disabled = !(S.p2 && O.whyOk(S.p2why));
+  }
   function restart() {
     if (confirm('Start E4 again? Locked predictions will be cleared.')) {
       O.clear('e4'); S = blank(); persist(); render(); window.scrollTo({ top: 0 });
@@ -106,8 +113,8 @@
       '<textarea data-field="p1why"' + (S.p1locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p1why) + '</textarea>';
     if (S.p1locked) {
       body += O.lockedBox('Locked prediction', P1L[S.p1]);
-      body += O.actions(O.btnGo('observe1', 'Now try it'));
-    } else body += O.actions(O.btnLock('p1', 'Commit this prediction', !!S.p1));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('observe1', 'Now try it'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p1', 'Commit this prediction', !!(S.p1 && O.whyOk(S.p1why))));
     return body;
   };
 
@@ -126,12 +133,15 @@
     if (S.o1 === 'nothing') {
       body += '<div class="card warn"><p style="margin:0"><strong>If nothing happened, the air or the paper is probably damp.</strong> Tear smaller bits. Rub longer. Try a balloon. Write what you see when they jump.</p></div>';
     }
-    if (S.o1 && S.o1 !== 'nothing') body += O.contrast(S.p1, S.o1 === 'attract' ? 'attract' : S.o1, P1L[S.p1], S.o1 === 'attract' ? P1L.attract : P1L[S.o1] || S.o1);
+    if (S.o1 && S.o1 !== 'nothing') {
+      var o1lab = S.o1 === 'attract' ? 'Bits of paper moved toward the comb' : S.o1 === 'repel' ? 'Bits of paper moved away' : S.o1;
+      body += O.contrast(S.p1, S.o1 === 'attract' ? 'attract' : S.o1, P1L[S.p1], o1lab);
+    }
     if (S.o1 === 'nothing') {
-      body += O.actions(O.btnGo('predict2', 'I still could not see it — continue anyway', true, '') +
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('predict2', 'I still could not see it — continue anyway', true, '') +
         '<span class="small muted">Better to retry if you can.</span>');
     } else {
-      body += O.actions(O.btnGo('predict2', 'Continue', !!S.o1));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('predict2', 'Continue', !!S.o1));
     }
     return body;
   };
@@ -146,7 +156,7 @@
         '<li>Hold the two combs near each other. Do not touch the paper yet.</li>' +
         '<li>You want them to <strong>pull toward each other</strong>. Then the second comb is not the same as the first.</li>' +
         '<li>If they push apart, they are the same. Rub the second one on something else dry, and check again.</li>' +
-        '<li>When they pull toward each other, hold the second comb near new bits of paper.</li>' +
+        '<li>When they pull toward each other, hold the second comb near <strong>the same bits of paper</strong> you already used. Do not tear fresh ones.</li>' +
       '</ol>' +
       '<p>If you have only one comb, you cannot do this check. Say so below.</p>' +
       O.choices('p2', [
@@ -159,27 +169,27 @@
       '<textarea data-field="p2why"' + (S.p2locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p2why) + '</textarea>';
     if (S.p2locked) {
       body += O.lockedBox('Locked prediction', P2L[S.p2]);
-      body += O.actions(O.btnGo('observe2', 'Now try it'));
-    } else body += O.actions(O.btnLock('p2', 'Commit this prediction', !!S.p2));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('observe2', 'Now try it'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p2', 'Commit this prediction', !!(S.p2 && O.whyOk(S.p2why))));
     return body;
   };
 
   SCREEN.observe2 = function () {
     var body = '<p class="kicker">Observation 2</p>' +
-      '<h2>The second comb, near fresh paper.</h2>' +
+      '<h2>The second comb, near the same bits of paper.</h2>' +
       F.e4Reverse() +
       O.lockedBox('Your locked prediction', P2L[S.p2] || 'not recorded') +
-      '<p>What happened?</p>' +
+      '<p>What happened to those same bits?</p>' +
       O.choices('o2', [
-        { id: 'same', label: 'The paper still moved toward it' },
-        { id: 'flip', label: 'The paper moved away' },
+        { id: 'same', label: 'They still moved toward the comb' },
+        { id: 'flip', label: 'They moved away' },
         { id: 'nothing', label: 'Nothing / I could not tell / I could not get two combs that pull toward each other' }
       ], S.o2, false);
     if (S.o2 === 'nothing') {
       body += '<div class="card warn"><p style="margin:0">If the two combs would not pull toward each other, say so. When they do, and the room is dry, the paper comes closer to the second comb too.</p></div>';
     }
     if (S.o2 && S.o2 !== 'nothing') body += O.contrast(S.p2, S.o2, P2L[S.p2], S.o2 === 'same' ? P2L.same : P2L.flip);
-    body += O.actions(O.btnGo('together', 'Put the two together', !!S.o2));
+    body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('together', 'Put the two together', !!S.o2));
     return body;
   };
 
@@ -189,7 +199,7 @@
     if (S.o2) you.push('second comb: ' + (S.o2 === 'same' ? 'paper still came closer' : S.o2 === 'flip' ? 'paper moved away' : 'could not tell'));
     var off = (S.o1 && S.o1 !== 'attract') || (S.o2 && S.o2 !== 'same');
     return '<p class="kicker">The two results</p>' +
-      '<h2>Same paper. First comb, then second comb.</h2>' +
+      '<h2>The same bits. First comb, then second comb.</h2>' +
       (you.length ? '<p class="small muted">You recorded: ' + O.esc(you.join('; ')) + '.</p>' : '') +
       (off
         ? '<div class="card warn"><p style="margin:0">One of your rows is not the usual result. The pictures below show what happens when the bits jump. If nothing happened, the air was damp, or the two combs were the same (they pushed apart).</p></div>'
@@ -197,7 +207,7 @@
       F.e4Reverse() +
       '<p>When it works, the paper comes closer to the first comb. It also comes closer to the second comb.</p>' +
       (S.p1why ? '<div class="card quiet"><p class="small muted" style="margin:0 0 .3rem">Your first reason:</p><p style="margin:0"><em>“' + O.esc(S.p1why) + '”</em></p></div>' : '') +
-      O.actions(O.btnGo('judge', 'Judge two explanations'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('judge', 'Judge two explanations'));
   };
 
   SCREEN.judge = function () {
@@ -209,32 +219,33 @@
         '<div class="model-card static"><span class="tag">Student B</span><p>“' + STORY_B + '”</p></div>' +
       '</div>' +
       O.choices('judge', [
-        { id: 'A', label: 'A. The paper picked up some charge. The second comb should push it away.' },
-        { id: 'B', label: 'B. The paper did not pick up extra charge. Charge inside it only slid. Both combs still pull it.' },
+        { id: 'A', label: 'A. The bits already had leftover. The second comb should push those same bits away.' },
+        { id: 'B', label: 'B. The paper did not pick up extra charge. Charge inside it only shifted. Both combs still pull the same bits.' },
         { id: 'neither', label: 'Neither. The two tries cannot tell them apart.' }
       ], S.judge, S.judgelocked);
     if (S.judgelocked) {
       var right = S.judge === 'B';
       body += '<div class="card ' + (right ? 'accent' : 'warn') + '"><p style="margin:0">' +
         (S.judge === 'B'
-          ? '<strong>B fits both tries.</strong> A says the second comb should push the paper away. You did not see a push. B says both combs still pull the paper.'
+          ? '<strong>B fits both tries.</strong> A says the same bits should be pushed away by the second comb. You did not see a push. B says both combs still pull those bits.'
           : S.judge === 'A'
-            ? '<strong>Look at the second comb again.</strong> If the paper had picked up charge from the first comb, the second comb should push it away. When it works, the paper still comes closer.'
-            : '<strong>These two stories do not say the same thing.</strong> A says the second comb pushes the paper away. B says it still pulls. You already looked.') +
+            ? '<strong>Look at the second comb again.</strong> If those bits already carried leftover of one kind, the other kind of comb should push them away. When it works, the same bits still come closer. B is the account that covers both tries: nothing extra was added; charge already in the paper only shifted.'
+            : '<strong>These two stories do not say the same thing.</strong> A says the second comb pushes the same bits away. B says it still pulls. You already looked. B is the one that matches both tries.') +
         '</p></div>';
       if (S.p2why) {
         body += '<p class="small muted">Your reason before the second try: <em>“' + O.esc(S.p2why) + '”</em></p>';
       }
-      body += O.actions(O.btnGo('assume', 'A formula a lot of people already know'));
-    } else body += O.actions(O.btnLock('judge', 'Commit my judgment', !!S.judge));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('assume', 'A formula a lot of people already know'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('judge', 'Commit my judgment', !!S.judge));
     return body;
   };
 
   SCREEN.assume = function () {
     var body = '<p class="kicker">Judgment · a formula you may already have</p>' +
       '<h2>Many books write F = q E.</h2>' +
-      '<p>Here q means what is left after the two kinds cancel. The paper was not rubbed, so that leftover is zero. Then the formula says there is no push.</p>' +
-      '<p>The paper moved. So something in that use of the formula is wrong.</p>' +
+      '<p>That line tells you the force on <em>one leftover sitting in one place</em>.</p>' +
+      '<p>The paper is not like that. Both kinds are still in it, in two places. You cannot replace the whole paper by one leftover of zero unless the push is the same at both places.</p>' +
+      '<p>The paper moved. So that use of the formula is missing something.</p>' +
       O.choices('assume', [
         { id: 'formula', label: 'Throw the formula away. It is just wrong.' },
         { id: 'q', label: 'Zero leftover does not mean nothing in the paper feels a push.' },
@@ -244,21 +255,21 @@
       var ok = S.assume === 'q';
       body += '<div class="card ' + (ok ? 'accent' : 'warn') + '"><p style="margin-top:0">' +
         (ok
-          ? '<strong>Zero leftover is not the whole story.</strong> Both kinds are still in the paper. Each kind feels a push. They are not in the same place, so the two pushes do not cancel.'
+          ? '<strong>Zero leftover is not the whole story.</strong> Both kinds are still in the paper. Each kind feels a push. They are not in the same place, and the near push is bigger, so the two pushes do not cancel.'
           : S.assume === 'formula'
-            ? '<strong>Do not throw the formula away.</strong> It is right when all the leftover sits in one place. This paper is not like that. Both kinds are in it, in two places.'
-            : '<strong>The comb does push.</strong> You saw paper move. The mistake is thinking “leftover is zero, so nothing feels a push.”') +
+            ? '<strong>Do not throw the formula away.</strong> It is right for leftover in one place. This paper is not that. Both kinds are in it, in two places.'
+            : '<strong>The comb does push.</strong> You saw paper move. The mistake is treating the whole paper as one leftover of zero.') +
         '</p>' +
-        '<p style="margin-bottom:0">We keep F = q E. We say what q means: leftover in one place. That is not this paper.</p></div>';
-      body += O.actions(O.btnGo('model', 'Name the picture'));
-    } else body += O.actions(O.btnLock('assume', 'Commit', !!S.assume));
+        '<p style="margin-bottom:0">We keep F = q E for one leftover in one place. That is not this paper.</p></div>';
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('model', 'Name the picture'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('assume', 'Commit', !!S.assume));
     return body;
   };
 
   SCREEN.model = function () {
     O.earn('polarisation');
     return '<p class="kicker">The model</p>' +
-      '<h2>Charge already in the paper slides. Nothing new is added.</h2>' +
+      '<h2>Charge already in the paper shifts a little. Nothing new is added.</h2>' +
 
       '<h3>1. Before the comb</h3>' +
       F.e4Inside('balanced') +
@@ -275,15 +286,15 @@
       '<h3>4. Second comb</h3>' +
       F.e4Inside('second') +
       F.e4Reverse() +
-      '<p>The two sides in the paper swap. The near side is <em>still</em> pulled toward this comb. So the paper still comes closer. You do not need the paper to pick up extra charge.</p>' +
+      '<p>The two sides in the paper swap. The near side is <em>still</em> pulled toward this comb. So the same bits still come closer. You do not need the paper to have carried leftover already, and you do not need it to pick up extra charge.</p>' +
 
       '<h3>5. If the two pulls were equal</h3>' +
       F.e4CloserWins() +
       '<p>Then they would cancel and the paper would sit still. The paper moves, so the near pull must be bigger. We did not measure that with a ruler. We say it because otherwise the paper would not jump.</p>' +
 
-      '<div class="card warn"><p style="margin:0"><strong>We are taking something.</strong> Charge has to be able to slide a little inside the paper. On an E1 balloon it stayed put. We have not shown why paper is different. We are telling you that we are assuming it.</p></div>' +
+      '<div class="card warn"><p style="margin:0"><strong>We are taking something.</strong> In E1, charge you moved onto a balloon stayed where it landed. This is different. Nothing new is added to the paper. Kinds already in it shift a tiny way and stay inside. That is not charge running through the paper the way it runs in metal. We have not shown why paper can do that. We are assuming it.</p></div>' +
       '<p class="small muted">This slide has a name: <strong>polarisation</strong>. It is only a short word for the pictures above. It is on <a href="../models.html">My models</a> in this tab.</p>' +
-      O.actions(O.btnGo('maths', 'Write the formula carefully'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('maths', 'Write the formula carefully'));
   };
 
   SCREEN.maths = function () {
@@ -291,12 +302,12 @@
     return '<p class="kicker">A shorter way to write it</p>' +
       '<h2>The formula is about leftover in one place.</h2>' +
       '<div class="eq">F  =  q<sub>net</sub> E' +
-        '<span class="hint">q<sub>net</sub> is what is left after the two kinds cancel. For this paper that is zero — and the paper still moved.</span></div>' +
-      '<p>Used on the whole paper, this line says nothing happens. What is missing is not a new symbol. The two kinds are in <em>two places</em>.</p>' +
+        '<span class="hint">This line is for leftover in one place. For the whole paper the leftover is zero — and the paper still moved.</span></div>' +
+      '<p>Used on the whole paper as if it were one leftover, this line says nothing happens. What is missing is not a new symbol. The two kinds are in <em>two places</em>, and the push is not the same in those two places.</p>' +
       '<div class="card quiet"><p style="margin-top:0"><strong>Two things are not here, on purpose.</strong></p>' +
         '<p>No formula for how far the charge slides. You did not measure that.</p>' +
         '<p style="margin-bottom:0">No field lines. You saw paper jump. Drawing curves between arrows would add something the experiment did not show.</p></div>' +
-      O.actions(O.btnGo('ledger', 'What do we know now?'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('ledger', 'What do we know now?'));
   };
 
   SCREEN.ledger = function () {
@@ -308,7 +319,7 @@
           '<li>A rubbed comb can pull paper that nobody rubbed</li>' +
           '<li>The second comb still pulls the paper</li>' +
           '<li>Zero leftover is not the whole story</li>' +
-          '<li>Both kinds stay in the paper and slide a little</li>' +
+          '<li>Both kinds stay in the paper and shift a little</li>' +
         '</ul></div>' +
         '<div><h3 style="margin-top:0">What you cannot yet say</h3><ul class="no">' +
           '<li>What is carrying the charge</li>' +
@@ -332,6 +343,7 @@
     root.innerHTML = O.rail(PHASE_NAMES, PHASE[S.step]) + fn();
     var meta = document.getElementById('stepmeta');
     if (meta) meta.textContent = 'Screen ' + (STEPS.indexOf(S.step) + 1) + ' of ' + STEPS.length;
+    if (O.afterRender) O.afterRender();
   }
 
   O.bind(document, { go: go, pick: pick, lock: lock, field: field, restart: restart });

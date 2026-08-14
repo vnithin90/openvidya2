@@ -497,7 +497,9 @@
     var dx, dy;
     if (dir === 'out') { dx = x - cx; dy = y - cy; }
     else if (dir === 'in') { dx = cx - x; dy = cy - y; }
-    else if (dir === 'up') { dx = 0; dy = -1; }
+    else if (dir === 'up' || dir === 'left') { dx = dir === 'up' ? 0 : -1; dy = dir === 'up' ? -1 : 0; }
+    else if (dir === 'right') { dx = 1; dy = 0; }
+    else if (dir === 'down') { dx = 0; dy = 1; }
     else { dx = -(y - cy); dy = x - cx; }
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
     dx /= len; dy /= len;
@@ -659,7 +661,10 @@
   }
 
   function kindDot(x, y, a) {
-    return '<circle cx="' + x + '" cy="' + y + '" r="7" fill="' + (a ? '#2c6aa0' : '#c24a38') + '"/>';
+    if (a) {
+      return '<circle cx="' + x + '" cy="' + y + '" r="7" fill="#2c6aa0"/>';
+    }
+    return '<rect x="' + (x - 6.5) + '" y="' + (y - 6.5) + '" width="13" height="13" fill="#c24a38"/>';
   }
 
   function e1Kinds() {
@@ -679,7 +684,8 @@
       e2Arrow(276, 76, 310, 76) +
       e2Arrow(324, 76, 290, 76) +
       '<text x="300" y="132" text-anchor="middle" class="scene-label-txt">they pull together</text>' +
-      '</svg></div>';
+      '</svg>' +
+      '<p class="fig-cap">Circles are one kind. Squares are the other. Same shape pushes apart. Different shapes pull together.</p></div>';
   }
 
   function e1Moved() {
@@ -700,8 +706,8 @@
       e2Arrow(188, 86, 228, 86) +
       '<text x="300" y="18" text-anchor="middle" class="fig-head">after rubbing</text>' +
       box(236, 'hair', false) + box(326, 'balloon', true) +
-      '<text x="200" y="156" text-anchor="middle" class="scene-label-txt">what one gained, the other lost. we do not know which kind moved</text>' +
-      '</svg></div>';
+      '</svg>' +
+      '<p class="fig-cap">What one gained, the other lost. We do not know which kind moved.</p></div>';
   }
 
   function e1Neutral() {
@@ -713,8 +719,8 @@
     return '<div class="stage"><svg class="scene" viewBox="0 0 340 130" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One object holding both kinds, paired so they cancel. Nothing has been taken out.">' +
       '<rect x="28" y="28" width="284" height="64" rx="12" fill="#fffcf7" stroke="#5c6b66" stroke-width="1.6"/>' +
       cells +
-      '<text x="170" y="116" text-anchor="middle" class="scene-label-txt">looks empty. both kinds are still inside</text>' +
-      '</svg></div>';
+      '</svg>' +
+      '<p class="fig-cap">Looks empty. Both kinds are still inside.</p></div>';
   }
 
   function e2ChargeMarks(cx, cy, n) {
@@ -726,17 +732,26 @@
     return s;
   }
 
-  function e2Unequal() {
-    return '<div class="stage"><svg class="scene wide" viewBox="0 0 400 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two same-size balls. One has more charge marks. The two push arrows are the same length.">' +
+  function e2Unequal(opts) {
+    var arrows = !opts || opts.arrows !== false;
+    var arrowsSvg = arrows
+      ? e2Arrow(140, 68, 258, 68) + e2Arrow(260, 90, 142, 90)
+      : '';
+    var cap = arrows
+      ? 'same size balls. the two pushes are drawn the same length'
+      : 'same size balls. you cannot see how hard each one pushes';
+    var alt = arrows
+      ? 'Two same-size balls. One has more charge marks. The two push arrows are the same length.'
+      : 'Two same-size balls. One has more charge marks. No force arrows.';
+    return '<div class="stage"><svg class="scene wide" viewBox="0 0 400 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + alt + '">' +
       '<circle class="sphere" cx="110" cy="68" r="22"/>' +
       e2ChargeMarks(110, 68, 7) +
       '<circle class="sphere" cx="290" cy="68" r="22"/>' +
       e2ChargeMarks(290, 68, 2) +
-      e2Arrow(140, 68, 258, 68) +
-      e2Arrow(260, 90, 142, 90) +
+      arrowsSvg +
       '<text x="110" y="112" text-anchor="middle" class="scene-label-txt">more charge</text>' +
       '<text x="290" y="112" text-anchor="middle" class="scene-label-txt">less charge</text>' +
-      '<text x="200" y="138" text-anchor="middle" class="scene-label-txt">same size balls. the two pushes are drawn the same length</text>' +
+      '<text x="200" y="138" text-anchor="middle" class="scene-label-txt">' + cap + '</text>' +
       '</svg></div>';
   }
 

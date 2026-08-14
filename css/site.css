@@ -169,8 +169,33 @@ p { margin: 0.65rem 0; }
   line-height: 1.4;
 }
 .choice:hover:not(:disabled) { border-color: var(--accent); }
-.choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.choice[aria-pressed="true"],
+.choice[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .choice:disabled { cursor: default; opacity: 0.92; }
+.choice:focus-visible,
+.btn:focus-visible,
+.bin:focus-visible,
+.model-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+.fig-cap {
+  margin: 0.35rem 0 0.85rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-align: center;
+}
 .choice .mark {
   flex: none;
   width: 1rem;
@@ -404,8 +429,9 @@ textarea { min-height: 4.4rem; resize: vertical; }
   border: 1px solid var(--line);
   background: #fff;
   border-radius: 999px;
-  padding: 0.25rem 0.6rem;
-  font-size: 0.78rem;
+  padding: 0.45rem 0.75rem;
+  min-height: 2.5rem;
+  font-size: 0.86rem;
   cursor: pointer;
 }
 .bin.on { background: var(--accent-soft); border-color: var(--accent); }

@@ -70,9 +70,16 @@
 
   function importRecord(obj) {
     if (!obj || obj.kind !== 'openvidya-grok-record') return false;
+    if (obj.v != null && typeof obj.v !== 'number') return false;
+    if (obj.models != null && Object.prototype.toString.call(obj.models) !== '[object Array]') return false;
+    var keys = ['e1', 'e2', 'e3', 'e4'];
+    for (var i = 0; i < keys.length; i++) {
+      var row = obj[keys[i]];
+      if (row != null && (typeof row !== 'object' || Object.prototype.toString.call(row) === '[object Array]')) return false;
+    }
     try {
       if (obj.models) sessionStorage.setItem(PREFIX + 'models', JSON.stringify(obj.models));
-      ['e1', 'e2', 'e3', 'e4'].forEach(function (k) {
+      keys.forEach(function (k) {
         if (obj[k]) sessionStorage.setItem(PREFIX + k, JSON.stringify(obj[k]));
       });
       return true;
@@ -123,7 +130,8 @@
   });
 
   function rail(names, currentIndex) {
-    var out = '<ul class="rail ui" aria-label="Where you are in the investigation">';
+    var out = '<div id="ov-live" class="sr-only ui" aria-live="polite"></div>';
+    out += '<ul class="rail ui" aria-label="Where you are in the investigation">';
     for (var i = 0; i < names.length; i++) {
       var cls = i < currentIndex ? 'done' : i === currentIndex ? 'now' : '';
       out += '<li class="' + cls + '">' + esc(names[i]) + '</li>';
@@ -131,12 +139,22 @@
     return out + '</ul>';
   }
 
+  function whyOk(s) {
+    return String(s || '').trim().length >= 4;
+  }
+
+  function btnBack(steps, step) {
+    var i = steps.indexOf(step);
+    if (i <= 0) return '';
+    return btnGo(steps[i - 1], 'Back', true, 'ghost');
+  }
+
   function choices(name, items, current, locked) {
     var out = '<div class="choices ui" role="radiogroup">';
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       var on = current === it.id;
-      out += '<button class="choice" type="button" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+      out += '<button class="choice" type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '"' +
         (locked ? ' disabled' : '') +
         ' data-pick="' + name + '" data-val="' + esc(it.id) + '">' +
         '<span class="mark" aria-hidden="true"></span><span>' + it.label + '</span></button>';
@@ -155,7 +173,7 @@
     return '<div class="contrast ui">' +
       '<div class="side"><span class="lbl">You predicted</span><span class="val">' + esc(predLabel) + '</span></div>' +
       '<div class="vs">and then</div>' +
-      '<div class="side"><span class="lbl">The experiment produced</span><span class="val">' + esc(obsLabel) + '</span></div>' +
+      '<div class="side"><span class="lbl">You recorded</span><span class="val">' + esc(obsLabel) + '</span></div>' +
       '</div>' +
       '<div class="verdict ' + (mismatch ? 'mismatch' : '') + '">' +
         (mismatch
@@ -176,15 +194,46 @@
       (enabled === false ? ' disabled' : '') + '>' + label + '</button>';
   }
 
+  var lastFocus = null;
+
+  function afterRender() {
+    var live = document.getElementById('ov-live');
+    if (live) {
+      var card = document.querySelector('.verdict, .card.accent, .card.warn');
+      live.textContent = card ? String(card.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 280) : '';
+    }
+    if (!lastFocus) return;
+    var el = document.querySelector(lastFocus);
+    if (el && !el.disabled && el.focus) {
+      try { el.focus(); } catch (e) {}
+    }
+  }
+
   function bind(root, api) {
     root.addEventListener('click', function (ev) {
       var t = ev.target.closest ? ev.target.closest('[data-go],[data-pick],[data-lock],[data-restart],[data-mode]') : null;
       if (!t) return;
       if (t.hasAttribute('data-restart')) { api.restart(); return; }
-      if (t.hasAttribute('data-go')) { api.go(t.getAttribute('data-go')); return; }
-      if (t.hasAttribute('data-pick')) { api.pick(t.getAttribute('data-pick'), t.getAttribute('data-val')); return; }
-      if (t.hasAttribute('data-lock')) { api.lock(t.getAttribute('data-lock')); return; }
-      if (t.hasAttribute('data-mode')) { api.mode(t.getAttribute('data-mode')); return; }
+      if (t.hasAttribute('data-go')) {
+        lastFocus = null;
+        api.go(t.getAttribute('data-go'));
+        return;
+      }
+      if (t.hasAttribute('data-pick')) {
+        lastFocus = '[data-pick="' + t.getAttribute('data-pick') + '"][data-val="' + t.getAttribute('data-val') + '"]';
+        api.pick(t.getAttribute('data-pick'), t.getAttribute('data-val'));
+        return;
+      }
+      if (t.hasAttribute('data-lock')) {
+        lastFocus = '[data-lock="' + t.getAttribute('data-lock') + '"]';
+        api.lock(t.getAttribute('data-lock'));
+        return;
+      }
+      if (t.hasAttribute('data-mode')) {
+        lastFocus = '[data-mode="' + t.getAttribute('data-mode') + '"]';
+        api.mode(t.getAttribute('data-mode'));
+        return;
+      }
     });
     root.addEventListener('input', function (ev) {
       var f = ev.target.getAttribute && ev.target.getAttribute('data-field');
@@ -210,6 +259,9 @@
     actions: actions,
     btnGo: btnGo,
     btnLock: btnLock,
+    btnBack: btnBack,
+    whyOk: whyOk,
+    afterRender: afterRender,
     bind: bind
   };
 })(window);

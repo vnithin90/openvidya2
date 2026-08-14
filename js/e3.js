@@ -25,8 +25,8 @@
   var DIRS = [
     { id: 'out', label: 'away' },
     { id: 'in', label: 'toward' },
-    { id: 'up', label: 'up the page' },
-    { id: 'side', label: 'sideways' }
+    { id: 'left', label: 'left' },
+    { id: 'right', label: 'right' }
   ];
 
   var STORY_A = 'Even after you take the second ball away, that spot can still push. The second ball only feels what is already waiting at that spot.';
@@ -114,8 +114,8 @@
       '<p class="small muted">In your own words. There is no list — the wording you reach for is part of the answer.</p>';
     if (S.p1locked) {
       body += O.lockedBox('Locked', S.p1why || '(left blank)');
-      body += O.actions(O.btnGo('p2', 'Next'));
-    } else body += O.actions(O.btnLock('p1', 'Commit', S.p1why.trim().length >= 4));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('p2', 'Next'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p1', 'Commit', S.p1why.trim().length >= 4));
     return body;
   };
 
@@ -128,6 +128,7 @@
         var d = DIRS[j];
         var on = S.map[p.id] === d.id;
         rows += '<button type="button" class="bin' + (on ? ' on' : '') + '"' + (S.maplocked ? ' disabled' : '') +
+          ' role="radio" aria-checked="' + (on ? 'true' : 'false') + '"' +
           ' data-pick="map:' + p.id + '" data-val="' + d.id + '">' + d.label + '</button>';
       }
       rows += '</div></div>';
@@ -137,8 +138,8 @@
       F.e3Map(S.map) +
       '<p>One charged ball, fixed. At each mark, imagine a small ball with <strong>the same kind of charge</strong>. Pick a direction. The picture updates.</p>' +
       '<div class="mapgrid">' + rows + '</div>';
-    if (S.maplocked) body += O.actions(O.btnGo('p3', 'One more'));
-    else body += O.actions(O.btnLock('map', 'Commit my map', mapDone()) +
+    if (S.maplocked) body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('p3', 'One more'));
+    else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('map', 'Commit my map', mapDone()) +
       '<span class="small muted">' + (mapDone() ? 'Locks.' : 'All six first.') + '</span>');
     return body;
   };
@@ -155,8 +156,8 @@
       ], S.timing, S.timinglocked);
     if (S.timinglocked) {
       body += '<div class="card warn"><p style="margin:0"><strong>Nothing in this lesson answers that</strong>, and nothing you can build at school will either. Hold the thought. It comes back when two stories about the empty spot need a test they actually disagree on.</p></div>';
-      body += O.actions(O.btnGo('map', 'So what have we got?'));
-    } else body += O.actions(O.btnLock('timing', 'Commit', !!S.timing));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('map', 'So what have we got?'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('timing', 'Commit', !!S.timing));
     return body;
   };
 
@@ -167,7 +168,7 @@
       '<div class="card warn"><p style="margin:0"><strong>We did not measure this map today.</strong> There is a way to do it: fix one charge, carry a small charged ball, write the push. We have not done that. These arrows are what you imagined, not a reading from a ruler.</p></div>' +
       '<p>Most people draw arrows pointing away everywhere, shorter further out. Whether that is right is a bench question. Suppose it is exactly right.</p>' +
       '<div class="card accent"><p style="margin:0"><strong>Every arrow was drawn by imagining a second ball there.</strong> An arrow here means: <em>if I put a charged ball here, it would be pushed that way</em>. So the map is about a second ball being there. That is the same question as the empty point.</p></div>' +
-      O.actions(O.btnGo('judge', 'Two students disagree'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('judge', 'Two students disagree'));
   };
 
   SCREEN.judge = function () {
@@ -191,8 +192,8 @@
           ? '<strong>Neither.</strong> Give both students the same six places. They draw the same arrows. The arrows cannot say who is right, because both stories say a second ball would be pushed the same way.'
           : '<strong>Look again.</strong> A says the empty spot can still push. B says it cannot. The arrows only show what happens when a second ball <em>is</em> there. So they cannot choose.') +
         '</p></div>';
-      body += O.actions(O.btnGo('settle', 'Then what would settle it?'));
-    } else body += O.actions(O.btnLock('judge', 'Commit my judgment', !!S.judge));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('settle', 'Then what would settle it?'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('judge', 'Commit my judgment', !!S.judge));
     return body;
   };
 
@@ -219,8 +220,8 @@
         '</strong></div><div><span class="lab">What that fits</span><strong>' +
           (S.timing === 'delay' ? 'A. The empty spots change one after another.' : S.timing === 'instant' ? 'B. A push only happens when both balls are there.' : 'Still open.') +
         '</strong></div></div>' +
-        O.actions(O.btnGo('explain', 'A name for later'));
-    } else body += O.actions(O.btnLock('decide', 'Commit', !!S.decide));
+        O.actions(O.btnBack(STEPS, S.step) + O.btnGo('explain', 'A name for later'));
+    } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('decide', 'Commit', !!S.decide));
     return body;
   };
 
@@ -252,7 +253,7 @@
           '<li>Later still, a change can keep going after the charge that started it has stopped. Light will need that. You have not seen that today.</li>' +
         '</ol></div>' +
       '<p class="small muted">Reasons two and three are promises for later. Today’s still map did not show them.</p>' +
-      O.actions(O.btnGo('maths', 'Write it down'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('maths', 'Write it down'));
   };
 
   SCREEN.maths = function () {
@@ -266,7 +267,7 @@
         '<p><strong>No formula for how E falls with distance.</strong> That was E2’s question, and E2 could not settle 1/r² against 1/r³ either.</p>' +
         '<p style="margin-bottom:0"><strong>No field lines.</strong> You chose six arrows. Joining them into continuous curves adds a claim about the space between the six positions that nothing here supports.</p></div>' +
       '<p class="small muted">This is the <strong>field</strong> idea you built. It is on My models in this tab.</p>' +
-      O.actions(O.btnGo('ledger', 'What do we know now?'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('ledger', 'What do we know now?'));
   };
 
   SCREEN.ledger = function () {
@@ -302,6 +303,7 @@
     root.innerHTML = O.rail(PHASE_NAMES, PHASE[S.step]) + fn();
     var meta = document.getElementById('stepmeta');
     if (meta) meta.textContent = 'Screen ' + (STEPS.indexOf(S.step) + 1) + ' of ' + STEPS.length;
+    if (O.afterRender) O.afterRender();
   }
 
   O.bind(document, { go: go, pick: pick, lock: lock, field: field, restart: restart });

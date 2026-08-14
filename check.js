@@ -44,8 +44,28 @@ function miniGapIndep(angleDeg) {
   return (right - lever * Math.sin(-t)) - (left - lever * Math.sin(t));
 }
 
-function predRatioIndep(n, k) {
+function predRatioSmallIndep(n, k) {
   return Math.pow(0.5, 2 * k / (n + 1));
+}
+
+function predRatioExactIndep(n, k, r0, L) {
+  r0 = r0 == null ? 200 : r0;
+  L = L == null ? 300 : L;
+  function tanOfGap(r) {
+    var s = r / (2 * L);
+    if (s >= 0.999) s = 0.999;
+    if (s <= 0) return 0;
+    return s / Math.sqrt(1 - s * s);
+  }
+  function lhs(r) { return Math.pow(r, n) * tanOfGap(r); }
+  var target = lhs(r0) / Math.pow(4, k);
+  var lo = 1, hi = r0, i;
+  for (i = 0; i < 60; i++) {
+    var mid = (lo + hi) / 2;
+    if (lhs(mid) > target) hi = mid;
+    else lo = mid;
+  }
+  return ((lo + hi) / 2) / r0;
 }
 
 function near(a, b, eps) {
@@ -139,19 +159,27 @@ ok('figures.pairGap matches independent −8°', near(F.pairGap(-8), pairGapInde
 ok('figures.miniGap matches independent +21°', near(F.miniGap(21), miniGapIndep(21), 1e-9));
 ok('mini repel wider than mini attract', F.miniGap(21) > F.miniGap(-9));
 
-console.log('\nE2 small-angle ratios (independent)');
-ok('k=1, n=1 → 0.500', near(predRatioIndep(1, 1), 0.5, 1e-12));
-ok('k=1, n=2 → 0.630', near(predRatioIndep(2, 1), Math.pow(0.5, 2 / 3), 1e-12));
-ok('k=1, n=3 → 0.707', near(predRatioIndep(3, 1), Math.pow(0.5, 0.5), 1e-12));
-ok('k=3, n=2 → 0.250', near(predRatioIndep(2, 3), 0.25, 1e-12));
+console.log('\nE2 hanging-pair ratios (independent)');
+ok('small-angle k=1 n=1 → 0.500', near(predRatioSmallIndep(1, 1), 0.5, 1e-12));
+ok('small-angle k=3 n=2 → 0.250', near(predRatioSmallIndep(2, 3), 0.25, 1e-12));
+ok('exact ratio differs from small-angle at start θ≈19.5° k=1 n=2',
+  Math.abs(predRatioExactIndep(2, 1, 200, 300) - predRatioSmallIndep(2, 1)) > 0.005);
+ok('exact k=1 n=2 still nearer 2/3 than 1/2 or 1/√2', (function () {
+  var m = predRatioExactIndep(2, 1, 200, 300);
+  return Math.abs(m - predRatioSmallIndep(2, 1)) < Math.abs(m - 0.5) &&
+    Math.abs(m - predRatioSmallIndep(2, 1)) < Math.abs(m - Math.SQRT1_2);
+})());
 
 var E2 = loadLesson('e2');
-ok('e2.predRatio matches independent k=3 n=2', near(E2.predRatio(2, 3), predRatioIndep(2, 3), 1e-12));
-ok('example 128/200 nearer n=2 than n=1 or n=3 at k=1', (function () {
+ok('e2.predRatio matches exact independent k=3 n=2 r0=200',
+  near(E2.predRatio(2, 3, 200, 300), predRatioExactIndep(2, 3, 200, 300), 1e-9));
+ok('e2 still exports small-angle helper', typeof E2.predRatioSmall === 'function' &&
+  near(E2.predRatioSmall(2, 3), 0.25, 1e-12));
+ok('example 128/200 nearer exact n=2 than n=1 or n=3 at k=1', (function () {
   var m = 128 / 200;
-  var d1 = Math.abs(m - predRatioIndep(1, 1));
-  var d2 = Math.abs(m - predRatioIndep(2, 1));
-  var d3 = Math.abs(m - predRatioIndep(3, 1));
+  var d1 = Math.abs(m - predRatioExactIndep(1, 1, 200, 300));
+  var d2 = Math.abs(m - predRatioExactIndep(2, 1, 200, 300));
+  var d3 = Math.abs(m - predRatioExactIndep(3, 1, 200, 300));
   return d2 < d1 && d2 < d3;
 })());
 
@@ -239,9 +267,13 @@ ok('E3 does not tell the student the two accounts are the same',
 var e4src = read('js/e4.js');
 ok('E4 does not name particles', !/\belectrons?\b/i.test(e4src) && !/\bprotons?\b/i.test(e4src) && !/\bparticles?\b/i.test(e4src));
 ok('E4 reversal still attracts', /still comes closer/.test(e4src));
+ok('E4 story A is a pre-existing leftover on the same bits',
+  /already carry a little leftover/.test(e4src) && /same bits of paper/.test(e4src));
 ok('E4 does not draw field lines as a claim', /No field lines/.test(e4src));
 ok('E4 says the shift in paper is assumed', /We are taking something/.test(e4src));
 ok('E4 distinguishes this judgment from E3', /This is not E3/.test(e4src));
+ok('E4 does not treat F=qE as a whole-paper leftover of zero without comment',
+  /one leftover sitting in one place/.test(e4src) || /one leftover in one place/.test(e4src));
 
 console.log('\nscreen machines');
 var E1 = loadLesson('e1');
@@ -278,6 +310,12 @@ ok('E3 p3 and explain show the timing picture',
   /e3Timing/.test(e3src) && /e3Stories/.test(e3src));
 ok('E2 predictions have pictures',
   /e2TwiceFar/.test(e2src) && /e2Unequal/.test(e2src) && /e2DoubleBoth/.test(e2src));
+ok('E2 predict2 does not show equal-length force arrows',
+  /e2Unequal\(\{\s*arrows:\s*false\s*\}\)/.test(e2src));
+ok('E3 map options are away/toward/left/right',
+  /id: 'left'/.test(e3src) && /id: 'right'/.test(e3src) && !/up the page/.test(e3src));
+ok('contrast label does not claim an instrument reading',
+  /You recorded/.test(read('js/core.js')) && !/The experiment produced/.test(read('js/core.js')));
 
 console.log('\nstorage prefix');
 ok('sessionStorage prefix is openvidya-grok.', /openvidya-grok\./.test(read('js/core.js')));

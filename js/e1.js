@@ -59,8 +59,8 @@
   }
 
   function lock(field) {
-    if (field === 'p1' && S.p1) S.p1locked = true;
-    if (field === 'p2' && S.p2) S.p2locked = true;
+    if (field === 'p1' && S.p1 && O.whyOk(S.p1why)) S.p1locked = true;
+    if (field === 'p2' && S.p2 && O.whyOk(S.p2why)) S.p2locked = true;
     if (field === 'judge' && S.judge) S.judgeLocked = true;
     persist();
     render();
@@ -69,6 +69,10 @@
   function field(name, value) {
     S[name] = value;
     persist();
+    var p1 = document.querySelector('[data-lock="p1"]');
+    if (p1) p1.disabled = !(S.p1 && O.whyOk(S.p1why));
+    var p2 = document.querySelector('[data-lock="p2"]');
+    if (p2) p2.disabled = !(S.p2 && O.whyOk(S.p2why));
   }
 
   function restart() {
@@ -114,11 +118,11 @@
       '<p class="small muted" style="margin-bottom:.3rem">Why do you think so? One sentence is enough.</p>' +
       '<textarea data-field="p1why"' + (S.p1locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p1why) + '</textarea>';
     if (S.p1locked) {
-      body += O.lockedBox('Locked prediction', SHORT[S.p1], 'This cannot be changed until after you observe.');
-      body += O.actions(O.btnGo('observe1', 'Now do the experiment'));
+      body += O.lockedBox('Locked prediction', SHORT[S.p1], 'This page will not let you change it.');
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('observe1', 'Now do the experiment'));
     } else {
-      body += O.actions(O.btnLock('p1', 'Commit this prediction', !!S.p1) +
-        '<span class="small muted">Locks until you finish the observation.</span>');
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p1', 'Commit this prediction', !!(S.p1 && O.whyOk(S.p1why))) +
+        '<span class="small muted">This page will not let you change it after you lock.</span>');
     }
     return body;
   };
@@ -128,6 +132,7 @@
     var body = '<p class="kicker">Observation 1</p>' +
       '<h2>Rub both balloons. Hang them. Let go.</h2>' +
       F.pairScene({ angle: ang, leftLabel: 'rubbed', rightLabel: 'rubbed' }) +
+      (S.o1 ? '<p class="fig-cap">This picture follows what you recorded, not a textbook result.</p>' : '') +
       O.lockedBox('Your locked prediction', SHORT[S.p1]) +
       '<p>What actually happened?</p>' +
       O.choices('o1', [
@@ -143,10 +148,10 @@
     if (S.o1 && S.o1 !== 'nothing') body += O.contrast(S.p1, S.o1, SHORT[S.p1], SHORT[S.o1]);
     var canGo = !!S.o1 && S.o1 !== 'nothing';
     if (S.o1 === 'nothing') {
-      body += O.actions(O.btnGo('predict2', 'I still could not see it — continue anyway', true, '') +
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('predict2', 'I still could not see it — continue anyway', true, '') +
         '<span class="small muted">Better to retry the experiment if you can.</span>');
     } else {
-      body += O.actions(O.btnGo('predict2', 'Continue', canGo));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('predict2', 'Continue', canGo));
     }
     return body;
   };
@@ -161,9 +166,9 @@
       '<textarea data-field="p2why"' + (S.p2locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p2why) + '</textarea>';
     if (S.p2locked) {
       body += O.lockedBox('Locked prediction', SHORT[S.p2]);
-      body += O.actions(O.btnGo('observe2', 'Now try it'));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('observe2', 'Now try it'));
     } else {
-      body += O.actions(O.btnLock('p2', 'Commit this prediction', !!S.p2));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p2', 'Commit this prediction', !!(S.p2 && O.whyOk(S.p2why))));
     }
     return body;
   };
@@ -180,7 +185,7 @@
         { id: 'nothing', label: 'Nothing / could not tell' }
       ], S.o2, false);
     if (S.o2) body += O.contrast(S.p2, S.o2, SHORT[S.p2], SHORT[S.o2]);
-    return body + O.actions(O.btnGo('observe3', 'One more', !!S.o2));
+    return body + O.actions(O.btnBack(STEPS, S.step) + O.btnGo('observe3', 'One more', !!S.o2));
   };
 
   SCREEN.observe3 = function () {
@@ -188,6 +193,7 @@
     return '<p class="kicker">Observation 3</p>' +
       '<h2>One rubbed balloon. One balloon straight from the packet.</h2>' +
       F.pairScene({ angle: ang, leftLabel: 'rubbed', rightLabel: 'from the packet', rightFaded: false }) +
+      (S.o3 ? '<p class="fig-cap">This picture follows what you recorded, not a textbook result.</p>' : '') +
       '<p class="small muted">Both balloons are drawn the same, because they <em>look</em> the same. The picture does not tell you which one was rubbed.</p>' +
       '<p>No prediction this time. Just look.</p>' +
       O.choices('o3', [
@@ -195,7 +201,7 @@
         { id: 'repel', label: 'They moved apart' },
         { id: 'nothing', label: 'Nothing — or I could not tell' }
       ], S.o3, false) +
-      O.actions(O.btnGo('conflict', 'Put the three together', !!S.o3));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('conflict', 'Put the three together', !!S.o3));
   };
 
   SCREEN.conflict = function () {
@@ -222,9 +228,12 @@
       '<p class="small muted">The balloon on the left is the same one every time. Picture 1 and picture 3 look almost the same. The balloons do opposite things. You cannot tell those two other balloons apart just by looking.</p>' +
       (S.p1why ? '<div class="card quiet"><p class="small muted" style="margin:0 0 .3rem">Your reason, before any of this:</p><p style="margin:0"><em>“' + O.esc(S.p1why) + '”</em></p></div>' : '') +
       '<div class="card accent"><p style="margin:0"><strong>The same balloon does two opposite things.</strong> ' +
-        'So it cannot just be that the balloon became sticky. What happens depends on which other object you bring near it.</p></div>' +
+        (S.p1why && /stick/i.test(S.p1why)
+          ? 'So it cannot just be that the balloon became sticky. '
+          : 'So it cannot just be one idea that always pulls. ') +
+        'What happens depends on which other object you bring near it.</p></div>' +
       '<p>Any explanation has to cover all three rows, not just the ones that look like a pull.</p>' +
-      O.actions(O.btnGo('judge', 'Judge two explanations'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('judge', 'Judge two explanations'));
   };
 
   SCREEN.judge = function () {
@@ -255,10 +264,10 @@
       body += '<div class="card ' + (S.judge === 'B' ? 'accent' : 'warn') + '">' +
         (S.judge === 'B'
           ? '<p style="margin:0"><strong>B can cover all three rows.</strong> A has only one idea: sticky. But the balloon pushes one thing away and pulls another closer. B has two kinds, so both results are possible. It also says where the something came from: the hair.</p>'
-          : '<p style="margin:0"><strong>Check A against the hair row.</strong> If rubbing only makes things sticky, why does the balloon pull hair closer and push another rubbed balloon away? A has one idea, and there are two opposite results.</p>') +
-        '</div>' + O.actions(O.btnGo('falsify', 'Continue'));
+          : '<p style="margin:0"><strong>Check A against the hair row.</strong> If rubbing only makes things sticky, why does the balloon pull hair closer and push another rubbed balloon away? A has one idea, and there are two opposite results. <strong>B is the account that covers all three rows:</strong> two kinds, moved not made, and what happens depends on which other object you bring near.</p>') +
+        '</div>' + O.actions(O.btnBack(STEPS, S.step) + O.btnGo('falsify', 'Continue'));
     } else {
-      body += O.actions(O.btnLock('judge', 'Commit my judgment', !!S.judge));
+      body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('judge', 'Commit my judgment', !!S.judge));
     }
     return body;
   };
@@ -281,7 +290,7 @@
       else msg = '<strong>Slow down.</strong> If nothing could show B is wrong, then B is not really being tested. B does say two sharp things: there are only two kinds, and the pair decides what happens.';
       body += '<div class="card quiet"><p style="margin:0">' + msg + '</p></div>';
     }
-    return body + O.actions(O.btnGo('model', 'Name what you have found', !!S.falsify));
+    return body + O.actions(O.btnBack(STEPS, S.step) + O.btnGo('model', 'Name what you have found', !!S.falsify));
   };
 
   SCREEN.model = function () {
@@ -295,7 +304,7 @@
 
       '<h3>2. Rubbing moves it</h3>' +
       F.e1Moved() +
-      '<p>Rubbing does not make charge. It <strong>moves</strong> it. What one object gained, the other lost. The balloons do not show which kind moved.</p>' +
+      '<p>A model that fits all three rows: rubbing <strong>moves</strong> charge rather than making it. What one object gained, the other lost. The balloons do not show which kind moved, and they do not prove that nothing was created. That is the simple story we will use.</p>' +
 
       '<h3>3. Why one balloon did two opposite things</h3>' +
       '<div class="triad">' +
@@ -313,7 +322,7 @@
       '<p>Before you rubbed your hair, it already had both kinds, in balance. Neutral means balanced. It does not mean empty.</p>' +
 
       '<p class="small muted">This is the <strong>charge</strong> idea you built. It is on <a href="../models.html">My models</a> in this tab.</p>' +
-      O.actions(O.btnGo('history', 'Why “positive” and “negative”?') +
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('history', 'Why “positive” and “negative”?') +
         O.btnGo('maths', 'Skip history for now', true, ''));
   };
 
@@ -344,8 +353,12 @@
         { id: 'tools', label: 'Better instruments to measure with' }
       ], S.franklin, false);
     if (S.franklin) {
-      body += '<div class="card accent"><p style="margin-top:0">He offered the names as <strong>temporary</strong>. He expected someone to supply better ones.</p>' +
-        '<p style="margin-bottom:0">Nobody ever did. We are still using his two words, ' +
+      var fr;
+      if (S.franklin === 'names') fr = 'He offered the names as <strong>temporary</strong>. He expected someone to supply better ones.';
+      else if (S.franklin === 'theory') fr = 'He was hoping for a better picture of what the “electrical fire” actually is. The names were a stopgap. The names stayed. His one-fluid picture did not.';
+      else fr = 'Better instruments would have helped him measure. In that letter he was asking for better <strong>words</strong> first. Those temporary words are still the ones we use.';
+      body += '<div class="card accent"><p style="margin-top:0">' + fr + '</p>' +
+        '<p style="margin-bottom:0">Nobody replaced plus and minus. We are still using his two words, ' +
         (new Date().getFullYear() - 1747) + ' years later.</p></div>' +
         '<table class="results ui">' +
           '<tr><td>Franklin’s picture of electricity as one fluid</td><td>replaced later</td></tr>' +
@@ -354,7 +367,7 @@
         '</table>' +
         '<p>His picture of electricity as one fluid was later replaced. The names plus and minus stayed. Which kind we <em>call</em> positive is only a name. That there are two kinds, and that same kinds push apart, is not only a name.</p>';
     }
-    return body + O.actions(O.btnGo('maths', 'Write it shorter', !!S.franklin));
+    return body + O.actions(O.btnBack(STEPS, S.step) + O.btnGo('maths', 'Write it shorter', !!S.franklin));
   };
 
   SCREEN.maths = function () {
@@ -370,7 +383,7 @@
         '<div class="eq" style="font-size:1.05rem">Q<sub>net</sub> = 500 − 500 = <strong>0</strong></div>' +
         '<p style="margin-bottom:0">Net charge zero. And yet there are <strong>1000</strong> units sitting in it. Zero net charge does not mean zero charge.</p>' +
       '</div>' +
-      O.actions(O.btnGo('ledger', 'What have we actually established?'));
+      O.actions(O.btnBack(STEPS, S.step) + O.btnGo('ledger', 'What have we actually established?'));
   };
 
   SCREEN.ledger = function () {
@@ -380,9 +393,9 @@
       '<div class="card"><div class="ledger">' +
         '<div><h3 style="margin-top:0">What you can now say</h3><ul class="yes">' +
           '<li>There are two kinds of charge</li>' +
-          '<li>Charge can be moved from one object to another</li>' +
+          '<li>Charge can be moved from one object to another — that is the model we are using</li>' +
           '<li>Same kinds push apart. Different kinds pull together</li>' +
-          '<li>Nothing new had to be made. One object lost what the other gained</li>' +
+          '<li>The simple story is that one object lost what the other gained</li>' +
           '<li>Neutral means balanced, not empty</li>' +
         '</ul></div>' +
         '<div><h3 style="margin-top:0">What you cannot yet say</h3><ul class="no">' +
@@ -406,6 +419,7 @@
     root.innerHTML = O.rail(PHASE_NAMES, PHASE[S.step]) + fn();
     var meta = document.getElementById('stepmeta');
     if (meta) meta.textContent = 'Screen ' + (STEPS.indexOf(S.step) + 1) + ' of ' + STEPS.length;
+    if (O.afterRender) O.afterRender();
   }
 
   O.bind(document, {
