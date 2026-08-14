@@ -143,6 +143,20 @@
     return String(s || '').trim().length >= 4;
   }
 
+  function whyHint() {
+    return '<p class="small muted">Why? One sentence. You will see this again, in your own words, after you look.</p>';
+  }
+
+  function quoteWhy(label, text) {
+    if (!String(text || '').trim()) return '';
+    return '<div class="card quiet"><p class="small muted" style="margin:0 0 .3rem">' + esc(label) + '</p>' +
+      '<p style="margin:0"><em>“' + esc(text) + '”</em></p></div>';
+  }
+
+  function lookAround() {
+    return '<p class="small muted">Before you go on: look around. How many people near you said something different?</p>';
+  }
+
   function btnBack(steps, step) {
     var i = steps.indexOf(step);
     if (i <= 0) return '';
@@ -261,6 +275,9 @@
     btnLock: btnLock,
     btnBack: btnBack,
     whyOk: whyOk,
+    whyHint: whyHint,
+    quoteWhy: quoteWhy,
+    lookAround: lookAround,
     afterRender: afterRender,
     bind: bind
   };

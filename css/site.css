@@ -461,6 +461,28 @@ textarea { min-height: 4.4rem; resize: vertical; }
 .start.soft { opacity: 0.95; border-style: dashed; }
 .start .go { display: block; margin-top: 0.45rem; font-weight: 700; color: var(--accent); font-family: ui-sans-serif, system-ui, sans-serif; }
 .start.done { border-color: #b7dfc4; background: var(--ok-soft); }
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0;
+}
+.tags span {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  color: var(--ink-2);
+  background: #efe9dc;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+}
+.tags .damp { background: var(--warn-bg); color: #6a4a18; }
+.tags .ok-tag { background: var(--ok-soft); color: var(--ok); }
+.foot-meta { font-size: 0.82rem; margin: 0.4rem 0 0; }
+.teacher h2 { margin-top: 2rem; }
+.teacher h3 { margin-top: 1.2rem; }
+.break { border-top: 1px solid var(--line); padding-top: 0.4rem; }
+
 .start .st {
   display: inline-block;
   margin-left: 0.4rem;

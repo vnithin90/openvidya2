@@ -12,7 +12,16 @@
       href: 'learn/e1.html',
       line: 'There are two kinds of charge. A simple model is that rubbing moves charge rather than making it. Same kinds push apart. Different kinds pull together. Neutral means balanced, not empty.',
       yes: ['There are two kinds', 'A model: charge is moved, not made', 'Same kinds push apart; different kinds pull together', 'Neutral is balanced, not empty'],
-      no: ['What carries the charge', 'Whether it comes in tiniest possible bits', 'How hard two charges push']
+      no: ['What carries the charge', 'Whether it comes in tiniest possible bits', 'Why a balloon nobody rubbed gets pulled in']
+    },
+    {
+      id: 'polarisation',
+      title: 'Charge inside a neutral object',
+      from: 'After E1',
+      href: 'learn/e4.html',
+      line: 'A rubbed comb — or the packet balloon from E1 — can pull something nobody rubbed. Both kinds stay in the paper and shift a little. The same bits still come closer to a second comb that pulls toward the first.',
+      yes: ['Neutral paper can be pulled', 'The same bits still come closer to the second comb', 'The leftover is not the whole story', 'Both kinds stay inside the paper'],
+      no: ['What carries the charge', 'Why charge can shift inside paper', 'How far it shifts', 'A measured field gradient']
     },
     {
       id: 'force',
@@ -31,15 +40,6 @@
       line: 'A still map cannot tell you if an empty spot can already push. Physics still writes a rule for each place, called the electric field. Today’s arrows did not force that name.',
       yes: ['The question exists', 'A still map cannot decide the two stories', 'Movement and timing would', '“I cannot tell” can be a conclusion'],
       no: ['That the field is “real stuff”', 'That your map was measured', 'How the field falls with distance', 'Whether the delay is real']
-    },
-    {
-      id: 'polarisation',
-      title: 'Charge inside a neutral object',
-      from: 'E4',
-      href: 'learn/e4.html',
-      line: 'A rubbed comb can pull paper that nobody rubbed. Both kinds stay in the paper and shift a little. The same bits still come closer to a second comb that pulls toward the first.',
-      yes: ['Neutral paper can be pulled', 'The same bits still come closer to the second comb', 'The leftover is not the whole story', 'Both kinds stay inside the paper'],
-      no: ['What carries the charge', 'Why charge can shift inside paper', 'How far it shifts', 'A measured field gradient']
     }
   ];
 

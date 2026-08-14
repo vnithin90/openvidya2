@@ -601,8 +601,13 @@
   }
 
   function e4Dot(x, y, plus) {
-    return '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + (plus ? '#2c6aa0' : '#c24a38') + '"/>' +
-      '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" class="glyph">' + (plus ? '+' : '−') + '</text>';
+    /* Same two shapes as E1 (circle / square). Plus and minus sit inside once those names exist. */
+    if (plus) {
+      return '<circle cx="' + x + '" cy="' + y + '" r="8" fill="#2c6aa0"/>' +
+        '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" class="glyph">+</text>';
+    }
+    return '<rect x="' + (x - 7.5) + '" y="' + (y - 7.5) + '" width="15" height="15" fill="#c24a38"/>' +
+      '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" class="glyph">−</text>';
   }
 
   /* mode: balanced | towardComb | first | second

@@ -126,7 +126,7 @@ function loadLesson(name) {
 console.log('OpenVidya Grok checks\n');
 
 console.log('files');
-['index.html', 'how.html', 'models.html',
+['index.html', 'how.html', 'models.html', 'teacher.html',
   'learn/e1.html', 'learn/e2.html', 'learn/e3.html', 'learn/e4.html',
   'css/site.css', 'js/core.js', 'js/figures.js',
   'js/e1.js', 'js/e2.js', 'js/e3.js', 'js/e4.js', 'js/home.js', 'js/models.js'
@@ -224,7 +224,7 @@ ok('E4 reverse figure shows both kinds still attracting', /paper still comes clo
 
 console.log('\nwording — never “Wrong!”, E1 has not earned particles');
 var allJs = ['js/core.js', 'js/e1.js', 'js/e2.js', 'js/e3.js', 'js/e4.js', 'js/home.js', 'js/models.js',
-  'index.html', 'how.html', 'models.html'].map(read).join('\n');
+  'index.html', 'how.html', 'models.html', 'teacher.html'].map(read).join('\n');
 ok('no “Wrong!” anywhere student-facing', !/Wrong!/.test(allJs));
 ok('contrast never says incorrect', !/incorrect/i.test(read('js/core.js')));
 
@@ -236,10 +236,17 @@ var e1src = read('js/e1.js');
 ok('E1 does not write Q = Ne', !/Q\s*=\s*N\s*e/.test(e1src));
 ok('E1 does not say particle', !/\bparticles?\b/i.test(e1src));
 ok('E1 compression is Q_net = Q+ − Q−', /Q<sub>net<\/sub>/.test(e1src) && /Q<sub>\+<\/sub>/.test(e1src));
+ok('E1 does not claim B covers all three rows', !/B can cover all three rows/.test(e1src) && !/covers all three rows/.test(e1src));
+ok('E1 pockets the packet balloon', /Keep row 3 in your pocket/.test(e1src) && /nobody rubbed/.test(e1src));
+ok('E1 next investigation is the packet balloon', /e4\.html/.test(e1src) && /Why a balloon that nobody rubbed/.test(e1src));
+ok('E1 skip-history names plus and minus', /We need two labels/.test(e1src));
+ok('why-sentences are quoted back by design', /whyHint/.test(read('js/core.js')) && /quoteWhy/.test(read('js/core.js')));
 
 var e2src = read('js/e2.js');
 ok('E2 does not claim the apparatus has been built', /Nobody here has built this apparatus yet/.test(e2src));
 ok('E2 example dataset is labelled not-a-measurement', /not your measurement/.test(e2src));
+ok('E2 follow mode is judging supplied numbers', /judge numbers that were worked out/.test(e2src));
+ok('E2 gives a paper estimate before the exact table', /A chain you can do on paper/.test(e2src) && /r³/.test(e2src));
 ok('E2 halves both hanging balls', /each<\/strong> hanging ball/.test(e2src));
 ok('E2 does not say heavier-charged', !/heavier-charged/.test(e2src));
 ok('E2 does not say “points apart”', !/points apart/.test(e2src));
@@ -271,9 +278,17 @@ ok('E4 story A is a pre-existing leftover on the same bits',
   /already carry a little leftover/.test(e4src) && /same bits of paper/.test(e4src));
 ok('E4 does not draw field lines as a claim', /No field lines/.test(e4src));
 ok('E4 says the shift in paper is assumed', /We are taking something/.test(e4src));
-ok('E4 distinguishes this judgment from E3', /This is not E3/.test(e4src));
-ok('E4 does not treat F=qE as a whole-paper leftover of zero without comment',
-  /one leftover sitting in one place/.test(e4src) || /one leftover in one place/.test(e4src));
+ok('E4 opens as the E1 packet-balloon question', /Remember the balloon from the packet/.test(e4src));
+ok('E4 distinguishes still-map from second-comb', /two stories can share/.test(e4src) || /still map/.test(e4src));
+ok('E4 does not treat leftover as a whole-paper zero without comment',
+  /one leftover sitting in one place/.test(e4src) || /leftover sitting in one place/.test(e4src) || /one-leftover-in-one-place/.test(e4src));
+ok('home trail puts comb-and-paper next after E1',
+  /card-e4/.test(read('index.html')) && /Why did the unrubbed balloon come in/.test(read('index.html')));
+ok('teacher page exists and is not in student nav', (function () {
+  var idx = read('index.html');
+  var nav = /<nav[\s\S]*?<\/nav>/.exec(idx);
+  return /Before the bell/.test(read('teacher.html')) && nav && !/teacher\.html/.test(nav[0]) && /teacher\.html/.test(idx);
+})());
 
 console.log('\nscreen machines');
 var E1 = loadLesson('e1');

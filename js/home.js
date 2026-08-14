@@ -24,9 +24,9 @@
     var st = status(id);
     if (st === 'done') el.classList.add('done');
     if (st !== 'new') el.classList.remove('soft');
+    if (id === 'e4' && status('e1') === 'done') el.classList.remove('soft');
     if (id === 'e2' && status('e1') === 'done') el.classList.remove('soft');
-    if (id === 'e3' && status('e2') === 'done') el.classList.remove('soft');
-    if (id === 'e4' && (status('e1') === 'done' || status('e3') === 'done')) el.classList.remove('soft');
+    if (id === 'e3' && (status('e2') === 'done' || status('e1') === 'done')) el.classList.remove('soft');
     var go = el.querySelector('.go');
     if (go && st === 'mid') go.textContent = 'Continue ' + id.toUpperCase() + ' →';
     if (go && st === 'done') go.textContent = 'Open ' + id.toUpperCase() + ' again →';
@@ -41,7 +41,7 @@
   });
 
   var TITLES = { charge: 'Charge', force: 'Force between charges', field: 'Electric field', polarisation: 'Charge inside a neutral object' };
-  var ORDER = ['charge', 'force', 'field', 'polarisation'];
+  var ORDER = ['charge', 'polarisation', 'force', 'field'];
   var earned = O.models();
   if (earned.length) {
     var trail = document.getElementById('trail');

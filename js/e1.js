@@ -36,9 +36,11 @@
       p2: null, p2why: '', p2locked: false,
       o2: null,
       o3: null,
-      judge: null, judgeLocked: false,
+      judge: null, judgeLocked: false, judgeNudge: false, judgeFirst: null,
       falsify: null,
       franklin: null,
+      sawNames: false,
+      retell: '',
       nothings: 0
     };
   }
@@ -61,7 +63,15 @@
   function lock(field) {
     if (field === 'p1' && S.p1 && O.whyOk(S.p1why)) S.p1locked = true;
     if (field === 'p2' && S.p2 && O.whyOk(S.p2why)) S.p2locked = true;
-    if (field === 'judge' && S.judge) S.judgeLocked = true;
+    if (field === 'judge' && S.judge) {
+      if (!S.judgeNudge && S.judge === 'A') {
+        S.judgeFirst = 'A';
+        S.judgeNudge = true;
+        S.judge = null;
+      } else {
+        S.judgeLocked = true;
+      }
+    }
     persist();
     render();
   }
@@ -115,10 +125,11 @@
       F.pairScene({ angle: 0, leftLabel: 'rubbed', rightLabel: 'rubbed' }) +
       '<p class="small muted">They have not moved yet. This is only the setup.</p>' +
       O.choices('p1', TRIO, S.p1, S.p1locked) +
-      '<p class="small muted" style="margin-bottom:.3rem">Why do you think so? One sentence is enough.</p>' +
+      O.whyHint() +
       '<textarea data-field="p1why"' + (S.p1locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p1why) + '</textarea>';
     if (S.p1locked) {
       body += O.lockedBox('Locked prediction', SHORT[S.p1], 'This page will not let you change it.');
+      body += O.lookAround();
       body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('observe1', 'Now do the experiment'));
     } else {
       body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p1', 'Commit this prediction', !!(S.p1 && O.whyOk(S.p1why))) +
@@ -162,10 +173,11 @@
       F.hairScene({ lift: 0 }) +
       '<p>Same balloon. Same rubbing. This time you hold it near your hair, not near the other balloon.</p>' +
       O.choices('p2', TRIO, S.p2, S.p2locked) +
-      '<p class="small muted" style="margin-bottom:.3rem">Why? One sentence.</p>' +
+      O.whyHint() +
       '<textarea data-field="p2why"' + (S.p2locked ? ' disabled' : '') + ' placeholder="Because…">' + O.esc(S.p2why) + '</textarea>';
     if (S.p2locked) {
       body += O.lockedBox('Locked prediction', SHORT[S.p2]);
+      body += O.lookAround();
       body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('observe2', 'Now try it'));
     } else {
       body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p2', 'Commit this prediction', !!(S.p2 && O.whyOk(S.p2why))));
@@ -226,27 +238,18 @@
           F.miniScene('plain') + '<div class="triad-out attract">PULLED TOGETHER</div></div>' +
       '</div>' +
       '<p class="small muted">The balloon on the left is the same one every time. Picture 1 and picture 3 look almost the same. The balloons do opposite things. You cannot tell those two other balloons apart just by looking.</p>' +
-      (S.p1why ? '<div class="card quiet"><p class="small muted" style="margin:0 0 .3rem">Your reason, before any of this:</p><p style="margin:0"><em>“' + O.esc(S.p1why) + '”</em></p></div>' : '') +
+      O.quoteWhy('Your reason, before any of this:', S.p1why) +
       '<div class="card accent"><p style="margin:0"><strong>The same balloon does two opposite things.</strong> ' +
         (S.p1why && /stick/i.test(S.p1why)
           ? 'So it cannot just be that the balloon became sticky. '
           : 'So it cannot just be one idea that always pulls. ') +
-        'What happens depends on which other object you bring near it.</p></div>' +
-      '<p>Any explanation has to cover all three rows, not just the ones that look like a pull.</p>' +
+        'What happens depends on which other object you bring near it. Charged is not the same as “attracts.”</p></div>' +
+      '<p>Rows 1 and 2 are the ones an explanation of <em>rubbing</em> has to cover. Row 3 is strange — nobody rubbed that balloon. Keep it in your pocket.</p>' +
       O.actions(O.btnBack(STEPS, S.step) + O.btnGo('judge', 'Judge two explanations'));
   };
 
   SCREEN.judge = function () {
-    var body = '<p class="kicker">Judgment</p>' +
-      '<h2>Two students explain the three results.</h2>' +
-      '<div class="triad">' +
-        '<div class="triad-item"><div class="triad-partner">another rubbed balloon</div>' +
-          F.miniScene('pair') + '<div class="triad-out repel">PUSHED APART</div></div>' +
-        '<div class="triad-item"><div class="triad-partner">your hair</div>' +
-          F.miniScene('hair') + '<div class="triad-out attract">PULLED TOGETHER</div></div>' +
-        '<div class="triad-item"><div class="triad-partner">from the packet</div>' +
-          F.miniScene('plain') + '<div class="triad-out attract">PULLED TOGETHER</div></div>' +
-      '</div>' +
+    var cards =
       '<div class="models">' +
         '<button class="model-card' + (S.judge === 'A' ? ' on' : '') + '" type="button" aria-pressed="' + (S.judge === 'A') + '"' +
           (S.judgeLocked ? ' disabled' : '') + ' data-pick="judge" data-val="A">' +
@@ -258,14 +261,45 @@
           '<span class="tag">Student B</span>' +
           '<p>“Rubbing moves something from the hair onto the balloon. The balloon gets one kind. The hair is left with the other kind. Same kinds push apart. Different kinds pull together.”</p>' +
         '</button>' +
+      '</div>';
+    var body;
+    if (S.judgeNudge && !S.judgeLocked) {
+      body = '<p class="kicker">Judgment · look again</p>' +
+        '<h2>Look at just this row.</h2>' +
+        '<div class="triad">' +
+          '<div class="triad-item"><div class="triad-partner">your hair</div>' +
+            F.miniScene('hair') + '<div class="triad-out attract">PULLED TOGETHER</div></div>' +
+        '</div>' +
+        '<div class="card quiet"><p style="margin:0">You chose A: rubbing makes things sticky. Look at just this row. Sticky balloon, sticky hair. Which way should they move?</p></div>' +
+        cards +
+        '<p class="small muted">Your first pick is still recorded. You can keep it, or change your mind.</p>' +
+        O.actions(O.btnBack(STEPS, S.step) + O.btnLock('judge', 'Commit again', !!S.judge));
+      return body;
+    }
+    body = '<p class="kicker">Judgment</p>' +
+      '<h2>Two students explain the first two results.</h2>' +
+      '<div class="triad">' +
+        '<div class="triad-item"><div class="triad-partner">another rubbed balloon</div>' +
+          F.miniScene('pair') + '<div class="triad-out repel">PUSHED APART</div></div>' +
+        '<div class="triad-item"><div class="triad-partner">your hair</div>' +
+          F.miniScene('hair') + '<div class="triad-out attract">PULLED TOGETHER</div></div>' +
       '</div>' +
-      '<p class="small muted">Which explanation covers <strong>all three</strong> rows — not two of them?</p>';
+      '<p class="small muted">Row 3 — the balloon from the packet — is still sitting in your pocket. Judge A and B on the two rows rubbing actually produced.</p>' +
+      cards +
+      '<p class="small muted">Which explanation covers the <strong>rubbed</strong> rows — the pair, and the hair?</p>';
     if (S.judgeLocked) {
       body += '<div class="card ' + (S.judge === 'B' ? 'accent' : 'warn') + '">' +
         (S.judge === 'B'
-          ? '<p style="margin:0"><strong>B can cover all three rows.</strong> A has only one idea: sticky. But the balloon pushes one thing away and pulls another closer. B has two kinds, so both results are possible. It also says where the something came from: the hair.</p>'
-          : '<p style="margin:0"><strong>Check A against the hair row.</strong> If rubbing only makes things sticky, why does the balloon pull hair closer and push another rubbed balloon away? A has one idea, and there are two opposite results. <strong>B is the account that covers all three rows:</strong> two kinds, moved not made, and what happens depends on which other object you bring near.</p>') +
-        '</div>' + O.actions(O.btnBack(STEPS, S.step) + O.btnGo('falsify', 'Continue'));
+          ? '<p style="margin:0"><strong>B covers rows 1 and 2.</strong> A has only one idea: sticky. But the balloon pushes one thing away and pulls another closer. B has two kinds, so both of those results are possible. It also says where the something came from: the hair.</p>' +
+            '<p>Row 3 is still strange — nobody rubbed that balloon. B does not explain row 3. It does not forbid it either. Keep row 3 in your pocket.</p>'
+          : '<p style="margin:0"><strong>The hair row is the hard one for A.</strong> If rubbing only makes things sticky, why does the balloon pull hair closer and push another rubbed balloon away? A has one idea, and there are two opposite results. <strong>B is the account that covers rows 1 and 2:</strong> two kinds, moved not made.</p>' +
+            '<p>Row 3 is still strange — nobody rubbed that balloon. B does not explain it. Keep it in your pocket.</p>') +
+        '</div>' +
+        (S.judgeFirst && S.judgeFirst !== S.judge
+          ? '<p class="small muted">You first picked A, then switched. Changing your mind is different from being told.</p>'
+          : '') +
+        O.lookAround() +
+        O.actions(O.btnBack(STEPS, S.step) + O.btnGo('falsify', 'Continue'));
     } else {
       body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('judge', 'Commit my judgment', !!S.judge));
     }
@@ -304,7 +338,7 @@
 
       '<h3>2. Rubbing moves it</h3>' +
       F.e1Moved() +
-      '<p>A model that fits all three rows: rubbing <strong>moves</strong> charge rather than making it. What one object gained, the other lost. The balloons do not show which kind moved, and they do not prove that nothing was created. That is the simple story we will use.</p>' +
+      '<p>A model that fits the two rubbed rows: rubbing <strong>moves</strong> charge rather than making it. What one object gained, the other lost. The balloons do not show which kind moved, and they do not prove that nothing was created. That is the simple story we will use.</p>' +
 
       '<h3>3. Why one balloon did two opposite things</h3>' +
       '<div class="triad">' +
@@ -312,10 +346,9 @@
           F.miniScene('pair') + '<div class="triad-out repel">PUSHED APART</div></div>' +
         '<div class="triad-item"><div class="triad-partner">near<br><strong>your hair</strong></div>' +
           F.miniScene('hair') + '<div class="triad-out attract">PULLED TOGETHER</div></div>' +
-        '<div class="triad-item"><div class="triad-partner">near<br><strong>a balloon from the packet</strong></div>' +
-          F.miniScene('plain') + '<div class="triad-out attract">PULLED TOGETHER</div></div>' +
       '</div>' +
       '<p>The same balloon can push one thing away and pull another closer. What happens depends on which other object you bring near it.</p>' +
+      '<div class="card quiet"><p style="margin:0"><strong>Still in your pocket:</strong> a balloon nobody rubbed was pulled in. Two kinds do not yet say why. That is the next investigation.</p></div>' +
 
       '<h3>4. Neutral is not empty</h3>' +
       F.e1Neutral() +
@@ -327,6 +360,8 @@
   };
 
   SCREEN.history = function () {
+    S.sawNames = true;
+    persist();
     var body = '<p class="kicker">Philadelphia, 1747</p>' +
       '<h2>Someone else had your problem.</h2>' +
       '<p>You have two kinds and no names for them. Nothing you did says which should be called which.</p>' +
@@ -373,6 +408,9 @@
   SCREEN.maths = function () {
     return '<p class="kicker">A shorter way to write it</p>' +
       '<h2>Can we say all that in one line?</h2>' +
+      (S.sawNames
+        ? ''
+        : '<div class="card quiet"><p style="margin:0">We need two labels. We will borrow the usual two, plus and minus. Which is which is only a name — the history screen tells you who chose them.</p></div>') +
       '<p>You found two kinds that cancel. Call the amount of one kind Q<span class="sub">+</span> and the other Q<span class="sub">−</span>. What an object <em>shows</em> is the difference:</p>' +
       '<div class="eq">Q<sub>net</sub>  =  Q<sub>+</sub>  −  Q<sub>−</sub>' +
         '<span class="hint">This is not a new discovery. It is a short way to write what the balloons already showed.</span></div>' +
@@ -402,13 +440,17 @@
           '<li>What is carrying the charge</li>' +
           '<li>Whether charge comes in tiniest possible bits</li>' +
           '<li>Why some materials give charge and others take it</li>' +
-          '<li>How hard two charges push — that is the next investigation</li>' +
+          '<li>Why a balloon that nobody rubbed gets pulled in at all — that is the next investigation</li>' +
         '</ul></div>' +
       '</div></div>' +
+      '<div class="card accent"><p style="margin:0">Remember the balloon from the packet. Nobody rubbed it, and it still came closer. <strong>That hole is the next investigation.</strong></p></div>' +
+      '<p>Write the two-kinds idea in one sentence, for someone who was not here.</p>' +
+      '<textarea data-field="retell" placeholder="In one sentence…">' + O.esc(S.retell) + '</textarea>' +
+      O.quoteWhy('Your first reason, before any of this:', S.p1why) +
       '<div class="card warn"><p style="margin:0"><strong>If you already knew a word for what carries the charge</strong> — ask how two balloons could possibly have shown you that. They could not. That answer came from somewhere else.</p></div>' +
       O.recordBar() +
-      O.actions('<a class="btn primary" href="../models.html">See what you built</a>' +
-        '<a class="btn" href="e2.html">Continue to E2 →</a>' +
+      O.actions('<a class="btn primary" href="e4.html">Why did the packet balloon come in? →</a>' +
+        '<a class="btn" href="../models.html">See what you built</a>' +
         '<button class="btn ghost" data-restart>Run E1 again</button>');
   };
 

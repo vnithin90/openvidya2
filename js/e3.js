@@ -12,7 +12,7 @@
     judge: 3, settle: 3,
     explain: 4, maths: 4, ledger: 4
   };
-  var PHASE_NAMES = ['Question', 'Predict', 'Observe', 'Judge', 'Model'];
+  var PHASE_NAMES = ['Question', 'Predict', 'No measure', 'Judge', 'Model'];
 
   var POS = [
     { id: 'N', label: 'above, same distance' },
@@ -38,7 +38,7 @@
       p1why: '', p1locked: false,
       map: {}, maplocked: false,
       timing: null, timinglocked: false,
-      judge: null, judgelocked: false,
+      judge: null, judgelocked: false, judgeNudge: false, judgeFirst: null,
       decide: null, decidelocked: false
     };
   }
@@ -64,7 +64,15 @@
     if (field === 'p1' && S.p1why.trim().length >= 4) S.p1locked = true;
     if (field === 'map' && mapDone()) S.maplocked = true;
     if (field === 'timing' && S.timing) S.timinglocked = true;
-    if (field === 'judge' && S.judge) S.judgelocked = true;
+    if (field === 'judge' && S.judge) {
+      if (!S.judgeNudge && S.judge !== 'neither') {
+        S.judgeFirst = S.judge;
+        S.judgeNudge = true;
+        S.judge = null;
+      } else {
+        S.judgelocked = true;
+      }
+    }
     if (field === 'decide' && S.decide) S.decidelocked = true;
     persist(); render();
   }
@@ -111,9 +119,10 @@
       '<p>A charged ball hangs on its own. You bring a second charged ball to a point 10 cm away. It is pushed. Now take that second ball <strong>completely out of the room</strong>.</p>' +
       '<p><strong>What, if anything, do you think is at that point now?</strong></p>' +
       '<textarea data-field="p1why"' + (S.p1locked ? ' disabled' : '') + ' placeholder="I think…">' + O.esc(S.p1why) + '</textarea>' +
-      '<p class="small muted">In your own words. There is no list — the wording you reach for is part of the answer.</p>';
+      '<p class="small muted">In your own words. You will see this again after you look at the map. There is no list — the wording you reach for is part of the answer.</p>';
     if (S.p1locked) {
       body += O.lockedBox('Locked', S.p1why || '(left blank)');
+      body += O.lookAround();
       body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('p2', 'Next'));
     } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('p1', 'Commit', S.p1why.trim().length >= 4));
     return body;
@@ -165,13 +174,28 @@
     return '<p class="kicker">What the map is, and is not</p>' +
       '<h2>Look at what you drew.</h2>' +
       F.e3Map(S.map) +
-      '<div class="card warn"><p style="margin:0"><strong>We did not measure this map today.</strong> There is a way to do it: fix one charge, carry a small charged ball, write the push. We have not done that. These arrows are what you imagined, not a reading from a ruler.</p></div>' +
+      '<div class="card warn"><p style="margin:0"><strong>We did not measure this map today.</strong> There is a way to do it: fix one charge, carry a small charged ball, write the push. We have not done that. These arrows are what you imagined, not a reading from a ruler. The rail says “No measure” on purpose.</p></div>' +
       '<p>Most people draw arrows pointing away everywhere, shorter further out. Whether that is right is a bench question. Suppose it is exactly right.</p>' +
-      '<div class="card accent"><p style="margin:0"><strong>Every arrow was drawn by imagining a second ball there.</strong> An arrow here means: <em>if I put a charged ball here, it would be pushed that way</em>. So the map is about a second ball being there. That is the same question as the empty point.</p></div>' +
+      O.quoteWhy('Your first answer, before any of this:', S.p1why) +
+      '<div class="card accent"><p style="margin:0"><strong>Look at the arrow you drew above the ball.</strong> How did you decide which way it points? You put a ball there — in your head. Every arrow on this map was drawn that way. So the map never told you what is at an empty spot. It told you what would happen if the spot were <em>not</em> empty.</p></div>' +
       O.actions(O.btnBack(STEPS, S.step) + O.btnGo('judge', 'Two students disagree'));
   };
 
   SCREEN.judge = function () {
+    var choiceBlock = O.choices('judge', [
+      { id: 'A', label: 'A. That spot can still push.' },
+      { id: 'B', label: 'B. That spot cannot push.' },
+      { id: 'neither', label: 'Neither. Both would draw the same arrows.' }
+    ], S.judge, S.judgelocked);
+    if (S.judgeNudge && !S.judgelocked) {
+      return '<p class="kicker">Judgment · look again</p>' +
+        '<h2>Would the arrows come out different?</h2>' +
+        F.e3Map(S.map) +
+        '<div class="card quiet"><p style="margin:0">You picked A or B — that the empty spot can still push, or that it cannot. Give both students the same six places. Do they draw different arrows, or the same ones?</p></div>' +
+        choiceBlock +
+        '<p class="small muted">Your first pick is still recorded. You can keep it, or change your mind.</p>' +
+        O.actions(O.btnBack(STEPS, S.step) + O.btnLock('judge', 'Commit again', !!S.judge));
+    }
     var body = '<p class="kicker">Judgment</p>' +
       '<h2>Two students, one map. Same six arrows.</h2>' +
       F.e3Stories() +
@@ -180,11 +204,8 @@
         '<div class="model-card static"><span class="tag">Student B</span><p>“' + STORY_B + '”</p></div>' +
       '</div>' +
       '<p>They disagree about the empty spot. They agree about which way a second ball would be pushed.</p>' +
-      O.choices('judge', [
-        { id: 'A', label: 'A. That spot can still push.' },
-        { id: 'B', label: 'B. That spot cannot push.' },
-        { id: 'neither', label: 'Neither. Both would draw the same arrows.' }
-      ], S.judge, S.judgelocked);
+      '<p class="small muted">Unlike the comb and paper — where the second comb could decide — a still map may not be able to choose.</p>' +
+      choiceBlock;
     if (S.judgelocked) {
       var right = S.judge === 'neither';
       body += '<div class="card ' + (right ? 'accent' : 'warn') + '"><p style="margin:0">' +
@@ -192,6 +213,10 @@
           ? '<strong>Neither.</strong> Give both students the same six places. They draw the same arrows. The arrows cannot say who is right, because both stories say a second ball would be pushed the same way.'
           : '<strong>Look again.</strong> A says the empty spot can still push. B says it cannot. The arrows only show what happens when a second ball <em>is</em> there. So they cannot choose.') +
         '</p></div>';
+      if (S.judgeFirst && S.judgeFirst !== S.judge) {
+        body += '<p class="small muted">You changed your mind after looking at the arrows again. That is different from being told.</p>';
+      }
+      body += O.lookAround();
       body += O.actions(O.btnBack(STEPS, S.step) + O.btnGo('settle', 'Then what would settle it?'));
     } else body += O.actions(O.btnBack(STEPS, S.step) + O.btnLock('judge', 'Commit my judgment', !!S.judge));
     return body;
@@ -288,11 +313,14 @@
           '<li>Whether the delay is real, or how long it is</li>' +
         '</ul></div>' +
       '</div></div>' +
-      O.lockedBox('Your very first answer, before any of this', S.p1why || '(left blank)') +
+      O.quoteWhy('Your very first answer, before any of this:', S.p1why) +
       '<p>Read it again. You do not have to have been “wrong.” The useful thing is whether you can now say what your answer was assuming.</p>' +
       O.recordBar() +
-      O.actions('<a class="btn primary" href="e4.html">Continue to E4 →</a>' +
-        '<a class="btn" href="../models.html">My models</a>' +
+      O.actions('<a class="btn primary" href="../models.html">See what you built</a>' +
+        '<a class="btn" href="../index.html">Home</a>' +
+        (O.models().indexOf('polarisation') < 0
+          ? '<a class="btn" href="e4.html">Still open: the packet balloon →</a>'
+          : '') +
         '<button class="btn ghost" data-restart>Run E3 again</button>');
   };
 
